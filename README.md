@@ -161,3 +161,11 @@ python -m neo.mobile_chat
 ```
 
 `neo-pocket.html` is a single offline page for drafting a task on a phone.
+
+## License
+
+The code in this repository is released under the [MIT License](LICENSE).
+
+Packages and model files you install separately keep their own licenses. In particular, the natural voice (`kokoro-onnx`) depends on
+`phonemizer`, which is GPL-3.0, so a packaged app that bundles it must follow the GPL's terms. Check the license of each model file
+before you redistribute it.
