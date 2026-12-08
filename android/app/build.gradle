@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application' version '9.1.0'
+}
+
+android {
+    namespace 'app.neo.mobile'
+    compileSdk 35
+    buildToolsVersion '36.0.0'
+    defaultConfig {
+        applicationId 'app.neo.mobile'
+        minSdk 31
+        targetSdk 35
+        versionCode 2
+        versionName '0.2.0'
+        ndk { abiFilters 'arm64-v8a' }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    testOptions.unitTests.includeAndroidResources = true
+    sourceSets.main.assets.srcDir 'model-assets'
+    androidResources.noCompress += 'litertlm'
+}
+
+dependencies {
+    implementation('com.google.ai.edge.litertlm:litertlm-android:0.20.0') {
+        exclude group: 'com.google.android.play', module: 'ai-delivery' // Weights ship in the APK, never via Play Asset Delivery.
+    }
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.18.1'
+}
+
+tasks.register('checkBundledModel') {
+    doLast {
+        def assets = file('model-assets')
+        if (new File(assets, 'Qwen3-0.6B.litertlm').length() != 613722264L || !new File(assets, 'LICENSE-Qwen.txt').isFile())
+            throw new GradleException('Run android\\prepare-model.ps1 before building the full offline app.')
+        if (assets.listFiles().any { it.name.endsWith('.part') })
+            throw new GradleException('Wait for the model download to finish before packaging.')
+    }
+}
+tasks.named('preBuild').configure { dependsOn 'checkBundledModel' }

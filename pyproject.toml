@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "neo-assistant"
+version = "1.3.0"
+description = "NEO — local-first, privacy-audited Windows voice and desktop assistant"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "sounddevice",
+    "faster-whisper",
+    "comtypes",
+    "keyring",
+    "cryptography",
+    "fastembed",
+    "psutil",
+    "pillow",
+    "opencv-python-headless",
+    "pywinauto",
+    "send2trash",
+    "pandas",
+    "openpyxl",
+    "scikit-learn",
+    "sympy",
+    "kokoro-onnx",
+    "openwakeword",
+    "certifi",
+    "soundcard",
+]
+
+[project.scripts]
+neo = "neo.cli:main"
+neo-voice = "neo.voice_cli:main"
+neo-hud = "neo.hud.__main__:main"
+neo-tray = "neo.tray:main"
+neo-doctor = "neo.doctor:main"
+neo-onboard = "neo.onboard:main"
+neo-accounts = "neo.setup_accounts:main"
+neo-voices = "neo.voice_picker:main"
+neo-phone = "neo.phone:main"
+
+[tool.setuptools.packages.find]
+include = ["neo*"]
+
+[tool.setuptools.package-data]
+"neo" = ["mobile_capture.html"]
+"neo.hud" = ["*.html", "*.css"]

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEO Pocket · Task draft</title>
+<style>
+*{box-sizing:border-box}body{font:1rem/1.6 system-ui,sans-serif;background:#eff5f0;color:#183229;margin:0;padding:2rem 1rem}
+main{max-width:36rem;margin:auto;background:#fffefa;border:1px solid #c4d5ca;border-radius:1rem;padding:clamp(1rem,5vw,2rem)}
+label{font-weight:600;display:block}input,button{width:100%;padding:.85rem;font:inherit;border:1px solid #718a80;border-radius:.5rem}
+button{background:#166647;color:white;margin-top:1rem;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #3059ad;outline-offset:2px}
+</style></head>
+<body><main><small>NEO Pocket · Offline</small><h1>Capture a task</h1>
+<p>Nothing is sent to your laptop. Export a file when you’re ready. It contains the title in plain text, so don’t include secrets.</p>
+<form id="draft"><label for="title">Task title</label><input id="title" maxlength="200" required autocomplete="off">
+<button>Export draft</button></form><p id="result" role="status"></p></main>
+<script>
+document.getElementById("draft").addEventListener("submit", event => {
+  event.preventDefault();
+  const title = document.getElementById("title").value.trim();
+  const status = document.getElementById("result");
+  if (!title || /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(title)) {
+    status.textContent = "Enter a plain-text title without control characters."; return;
+  }
+  const url = URL.createObjectURL(new Blob([JSON.stringify({version:1,type:"task-draft",title})], {type:"application/json"}));
+  const link = document.createElement("a"); link.href = url; link.download = "neo-task.json";
+  document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  status.textContent = "Download requested. Transfer the JSON to your laptop to review it; no task has been added.";
+});
+</script></body></html>

@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#142221">
+<title>NEO control centre</title>
+<style>
+  /* Same notebook as the dashboard: rules and margins, one signal colour, no cards floating on glass. */
+  :root { --paper:#12110f; --plate:#171614; --ink:#ece6d8; --dim:#aaa395; --faint:#8b8478; --rule:rgba(236,230,216,.13); --rule2:rgba(236,230,216,.26);
+          --signal:#ff6040; --signal-ink:#160c08; --ok:#86d3a3; --ochre:#e4bc57; --cobalt:#8fa6ff;
+          --serif:"Iowan Old Style","Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;
+          --sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+          --mono:"Cascadia Mono","Consolas",ui-monospace,"SF Mono",monospace; --tap:38px; }
+  body.daylight { --paper:#f2eee5; --plate:#ebe6da; --ink:#1c1b18; --dim:#555048; --faint:#6b655c; --rule:rgba(28,27,24,.15); --rule2:rgba(28,27,24,.32);
+                  --signal:#c2381a; --signal-ink:#fff; --ok:#1d7445; --ochre:#8a6410; --cobalt:#2c4bc4; }
+  body.hc { --paper:#000; --plate:#000; --ink:#fff; --dim:#f0f0f0; --faint:#d0d0d0; --rule:#fff; --rule2:#fff; --signal:#ffd400; --signal-ink:#000; --ok:#3dff8a; --ochre:#ffd400; }
+  body.big-targets { --tap:48px; }
+  body.calm *, body.calm *::before, body.calm *::after { animation:none !important; transition:none !important; }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--ink); background:var(--paper); font:15px/1.55 var(--sans); min-height:100vh; }
+  button, input, select { font:inherit; color:inherit; }
+  :focus-visible { outline:2px solid var(--signal); outline-offset:3px; }
+  ::selection { background:var(--signal); color:var(--signal-ink); }
+
+  header { display:flex; align-items:flex-end; gap:14px 26px; flex-wrap:wrap; margin:0 28px; padding:18px 0 12px; border-bottom:3px double var(--rule2); }
+  .brand { display:flex; align-items:flex-end; gap:14px; }
+  .brand svg { width:32px; height:32px; margin-bottom:3px; }
+  .brand circle { fill:none; stroke:var(--ink); stroke-width:1.2; } .brand path { fill:none; stroke:var(--signal); stroke-width:1.6; stroke-linecap:round; }
+  .wordmark { font:italic 600 32px/.9 var(--serif); }
+  .sub { font:11px/1.4 var(--mono); color:var(--faint); letter-spacing:.06em; }
+  a.back { color:var(--dim); text-decoration:none; padding:6px 2px; border-bottom:1px solid transparent; font-size:14px; }
+  a.back::before { content:"\2190  " / ""; }
+  a.back:hover { color:var(--ink); border-bottom-color:var(--ink); }
+  .lights { display:flex; gap:6px 18px; margin-left:auto; align-items:center; flex-wrap:wrap; }
+  .light { display:flex; align-items:center; gap:7px; color:var(--faint); font:11.5px/1 var(--mono); letter-spacing:.1em; text-transform:uppercase; }
+  .light i { width:9px; height:9px; border-radius:50%; border:1.5px solid currentColor; display:inline-block; }
+  .light.on { color:var(--signal); } .light.on i { background:var(--signal); animation:throb 1.2s infinite; }
+  .light.warn.on { color:var(--ochre); } .light.warn.on i { background:var(--ochre); animation:none; }
+  .stand { border:1px solid var(--signal); background:none; color:var(--signal); min-height:var(--tap); padding:6px 14px; cursor:pointer;
+           font:600 12px/1 var(--mono); letter-spacing:.1em; text-transform:uppercase; transition:background .2s, color .2s; }
+  .stand:hover { background:var(--signal); color:var(--signal-ink); }
+
+  /* the sections of the notebook, as a running index */
+  nav { display:flex; gap:0 4px; margin:0 28px; padding:6px 0 0; flex-wrap:wrap; border-bottom:1px solid var(--rule); }
+  nav button { position:relative; background:none; border:0; border-bottom:2px solid transparent; margin-bottom:-1px; min-height:var(--tap); padding:6px 12px;
+               color:var(--dim); cursor:pointer; font:italic 17px/1.2 var(--serif); transition:color .2s, border-color .2s; }
+  nav button:hover { color:var(--ink); }
+  nav button[aria-selected="true"] { color:var(--ink); border-bottom-color:var(--signal); }
+  nav .num { font:11px var(--mono); font-style:normal; color:var(--faint); margin-right:6px; }
+  nav .count { font:600 11px/1 var(--mono); font-style:normal; color:var(--signal-ink); background:var(--signal); border-radius:9px; padding:2px 6px; margin-left:7px; vertical-align:2px; }
+  main { padding:12px 28px 48px; max-width:1060px; animation:settle .45s both; }
+  h2 { display:flex; align-items:baseline; gap:12px; font:italic 400 20px/1.2 var(--serif); margin:18px 0 10px; }
+  h2::after { content:""; flex:1; border-bottom:1px solid var(--rule); transform:translateY(-4px); }
+  .empty { color:var(--faint); }
+
+  /* an entry: a ruled paragraph with a coloured mark in the margin */
+  .card { position:relative; padding:12px 0 12px 20px; margin:0; border-bottom:1px dashed var(--rule); }
+  .enter .card { animation:settle .4s cubic-bezier(.2,.7,.2,1) both; }
+  .card::before { content:""; position:absolute; left:2px; top:19px; width:7px; height:7px; border-radius:50%; border:1.5px solid var(--faint); }
+  .enter .card:nth-child(2) { animation-delay:.03s; } .enter .card:nth-child(3) { animation-delay:.06s; } .enter .card:nth-child(4) { animation-delay:.09s; } .enter .card:nth-child(5) { animation-delay:.12s; }
+  .card.pending::before { border-color:var(--ochre); background:var(--ochre); }
+  .card.strict::before { border-color:var(--signal); background:var(--signal); }
+  .card.pending .q { font:18px/1.45 var(--serif); }
+  .card .q { margin:0 0 8px; overflow-wrap:anywhere; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .btn { min-height:var(--tap); background:var(--ink); border:1px solid var(--ink); color:var(--paper); padding:5px 16px; cursor:pointer;
+         font:600 12px/1 var(--mono); letter-spacing:.1em; text-transform:uppercase; transition:background .2s, color .2s, border-color .2s; }
+  .btn:hover { background:var(--signal); border-color:var(--signal); color:var(--signal-ink); }
+  .btn.no { background:none; color:var(--ink); border-color:var(--rule2); } .btn.no:hover { border-color:var(--ink); color:var(--ink); background:none; }
+  .btn.danger { background:none; border-color:var(--signal); color:var(--signal); } .btn.danger:hover { background:var(--signal); color:var(--signal-ink); }
+  input[type=text], select { min-height:var(--tap); background:transparent; border:0; border-bottom:1px solid var(--rule2); padding:6px 4px; min-width:0; transition:border-color .2s; }
+  input[type=text] { font-family:var(--serif); font-size:16px; }
+  select { background:var(--paper); border:1px solid var(--rule2); }
+  input[type=text]:focus, select:focus { outline:none; border-color:var(--signal); }
+  .tag { display:inline-block; font:11px/1.6 var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--dim); border:1px solid var(--rule2); padding:0 6px; margin-right:8px; }
+  .tag.running { color:var(--cobalt); border-color:var(--cobalt); animation:throb 1.6s infinite; } .tag.done, .tag.approved { color:var(--ok); border-color:var(--ok); }
+  .tag.failed, .tag.denied, .tag.timeout { color:var(--signal); border-color:var(--signal); } .tag.cancelled { color:var(--ochre); border-color:var(--ochre); }
+  .muted { color:var(--dim); font-size:13.5px; margin:4px 0 0; }
+  .child { margin-left:30px; } .child::after { content:"\21B3" / ""; position:absolute; left:-18px; top:10px; color:var(--faint); }
+  .stats { display:flex; gap:4px 26px; flex-wrap:wrap; margin:6px 0 14px; padding-bottom:12px; border-bottom:1px solid var(--rule); color:var(--dim); font-size:13px; }
+  .stats b { display:block; color:var(--ink); font:400 30px/1.1 var(--serif); font-variant-numeric:lining-nums; }
+  .tier { margin:0; padding:9px 0; border-bottom:1px dashed var(--rule); display:grid; grid-template-columns:minmax(180px, 280px) 1fr; gap:4px 18px; }
+  .tier b { font:italic 400 15px/1.5 var(--serif); color:var(--dim); }
+  code { background:var(--plate); border:1px solid var(--rule); padding:1px 6px; font:12.5px var(--mono); overflow-wrap:anywhere; }
+  #offline { display:none; color:var(--signal); padding:8px 0; margin:10px 28px 0; border-bottom:1px solid var(--signal); font:13px var(--mono); }
+  #offline::before { content:"\2715  " / ""; }
+  body.offline #offline { display:block; }
+  .note.warning::before { border-color:var(--ochre); } .note.alert::before { border-color:var(--signal); background:var(--signal); }
+  .note.unread .q { font-weight:600; } .note.unread::before { background:var(--ink); border-color:var(--ink); }
+  .note.unread.warning::before { background:var(--ochre); border-color:var(--ochre); }
+  .note.unread.alert::before { background:var(--signal); border-color:var(--signal); }
+  @keyframes throb { 50% { opacity:.35; } }
+  @keyframes settle { from { opacity:0; transform:translateY(5px); } }
+  @media (max-width:760px) {
+    body { --tap:46px; }
+    header, nav { margin:0 14px; } main { padding:10px 14px 40px; } #offline { margin:10px 14px 0; }
+    .lights { margin-left:0; width:100%; }
+    .tier { grid-template-columns:1fr; }
+    nav { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+</style>
+<link rel="stylesheet" href="/workspace.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/><path d="M6 14 Q20 26 34 14 M6 26 Q20 14 34 26"/></svg>
+    <div><div class="wordmark">Neo</div><div class="sub">Control centre · the working notes</div></div>
+  </div>
+  <a class="back" href="/">Dashboard</a>
+  <div class="lights" aria-label="Indicators">
+    <span class="light" id="l-camera"><i></i>Camera</span>
+    <span class="light" id="l-recording"><i></i>Recording</span>
+    <span class="light warn" id="l-dry"><i></i>Dry run</span>
+    <span class="light warn" id="l-stood"><i></i>Stood down</span>
+    <button class="stand" id="stand" type="button">Stand down</button>
+  </div>
+</header>
+<div id="offline" role="status">Lost contact with NEO. Trying again.</div>
+<nav role="tablist" id="tabs" aria-label="Sections"></nav>
+<main id="view" aria-live="polite"></main>
+
+<script>
+"use strict";
+const TOKEN = "__TOKEN__";
+const TABS = [["approvals", "Approvals"], ["tasks", "Tasks"], ["memory", "Memory"], ["notifications", "Notifications"], ["models", "Models"], ["permissions", "Permissions"]];
+const NUMERALS = ["i.", "ii.", "iii.", "iv.", "v.", "vi."];
+let tab = "approvals", overview = {}, busy = false, refreshId = 0, memoryQuery = "", memoryKind = "";
+const $ = id => document.getElementById(id);
+
+// the dashboard's comfort settings (paper, high contrast, calm, larger targets) apply here too
+try {
+  const p = JSON.parse(localStorage.getItem("neo-comfort") || "{}"), b = document.body;
+  b.classList.toggle("hc", !!p.hc); b.classList.toggle("daylight", !!p.daylight && !p.hc); b.classList.toggle("calm", p.calm !== false); b.classList.toggle("big-targets", !!p.big);
+  if (p.zoom) b.style.zoom = p.zoom;
+} catch (e) {}
+
+function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+async function api(name, body) {
+  const opts = { headers: { "X-NEO-Token": TOKEN } };
+  if (body !== undefined) { opts.method = "POST"; opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+  const r = await fetch("/api/" + name, opts);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || ("error " + r.status));
+  return j.data !== undefined ? j.data : j;
+}
+function when(t) { return new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }); }
+function say(parent, msg) { const p = el("p", "muted", msg); parent.prepend(p); setTimeout(() => p.remove(), 5000); }
+
+function drawTabs() {
+  const nav = $("tabs"), restoreFocus = nav.contains(document.activeElement); nav.replaceChildren();
+  TABS.forEach(([id, label], i) => {
+    const b = el("button"); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", id === tab);
+    b.tabIndex = id === tab ? 0 : -1;
+    b.onkeydown = event => {
+      const positions = { ArrowRight: (i+1)%TABS.length, ArrowLeft: (i+TABS.length-1)%TABS.length, Home: 0, End: TABS.length-1 };
+      if (!Object.hasOwn(positions, event.key)) return;
+      event.preventDefault(); nav.children[positions[event.key]].click();
+    };
+    const num = el("span", "num", NUMERALS[i]); num.setAttribute("aria-hidden", "true");
+    b.append(num, document.createTextNode(label));
+    if (id === "approvals" && overview.pending_approvals) b.append(el("span", "count", String(overview.pending_approvals)));
+    if (id === "notifications" && overview.unread) b.append(el("span", "count", String(overview.unread)));
+    b.onclick = () => { tab = id; drawTabs(); refresh(true); };
+    nav.append(b);
+  });
+  if (restoreFocus) nav.querySelector('[aria-selected="true"]').focus();
+}
+function drawLights(o) {
+  const i = o.indicators || {};
+  $("l-camera").classList.toggle("on", !!i.camera); $("l-recording").classList.toggle("on", !!i.recording);
+  $("l-dry").classList.toggle("on", !!i.dry_run); $("l-stood").classList.toggle("on", !!i.stood_down);
+  $("stand").textContent = i.stood_down ? "Resume" : "Stand down";
+  document.title = (i.camera || i.recording ? "● " : "") + "NEO control centre";
+}
+
+async function viewApprovals(box) {
+  const data = await api("approvals");
+  box.append(el("h2", null, "Waiting for your answer"));
+  if (!overview.approvals_by_button) box.append(el("p", "card", "Answering by button is off, so NEO still asks aloud or at the keyboard. To turn it on, put \"hud_approvals\": true in data/settings.json and restart NEO."));
+  if (!data.pending.length) box.append(el("p", "empty", "Nothing is waiting. When it is on, a yes or no that NEO would ask aloud appears here instead while this page is open."));
+  for (const a of data.pending) {
+    const card = el("div", "card pending" + (a.strict ? " strict" : ""));
+    card.append(el("p", "q", a.question));
+    const row = el("div", "row");
+    let phrase = null;
+    if (a.strict) { card.append(el("p", "muted", "High-risk action. Type exactly: I confirm")); phrase = el("input"); phrase.type = "text"; phrase.placeholder = "I confirm"; phrase.setAttribute("aria-label", "Type I confirm"); row.append(phrase); }
+    const yes = el("button", "btn", a.strict ? "Confirm" : "Approve"), no = el("button", "btn no", "Deny");
+    yes.onclick = () => decide(a.id, "approve", phrase ? phrase.value : "", card);
+    no.onclick = () => decide(a.id, "deny", "", card);
+    row.append(yes, no); card.append(row, el("p", "muted", "Asked at " + when(a.created))); box.append(card);
+  }
+  box.append(el("h2", null, "Recently answered"));
+  if (!data.recent.length) box.append(el("p", "empty", "Nothing yet."));
+  for (const a of data.recent) { const c = el("div", "card"); const t = el("span", "tag " + a.status, a.status); c.append(t, document.createTextNode(a.question)); box.append(c); }
+}
+async function decide(id, decision, phrase, card) {
+  try { await api("approve", { id, decision, phrase }); refresh(true); } catch (e) { say(card, e.message); }
+}
+
+async function viewTasks(box) {
+  const rows = await api("timeline");
+  box.append(el("h2", null, "What NEO has been doing (newest first)"));
+  if (!rows.length) { box.append(el("p", "empty", "No tasks yet.")); return; }
+  const ids = new Set(rows.map(r => r.id));
+  for (const r of rows) {
+    const card = el("div", "card" + (r.parent && ids.has(r.parent) ? " child" : ""));
+    const head = el("div", "row"); head.append(el("span", "tag " + r.status, r.status), el("span", null, r.goal));
+    card.append(head);
+    const bits = [r.agent && ("agent " + r.agent), r.kind && ("kind " + r.kind), r.seconds + " s", r.attempts > 1 ? r.attempts + " attempts" : "", "at " + when(r.started)].filter(Boolean);
+    card.append(el("p", "muted", bits.join("  ·  ")));
+    if (r.error) card.append(el("p", "muted", "Problem: " + r.error));
+    if (r.notes.length) card.append(el("p", "muted", r.notes.join(" → ")));
+    box.append(card);
+  }
+}
+
+async function viewMemory(box) {
+  const data = await api("memory?kind=" + encodeURIComponent(memoryKind) + "&q=" + encodeURIComponent(memoryQuery));
+  if (data.locked) box.append(el("p", "card strict", "The memory file is locked: its encryption key is missing. Nothing can be changed here, and nothing has been lost."));
+  const s = data.stats, stats = el("div", "stats");
+  for (const k of ["total", "episodic", "semantic", "procedural", "preference", "project", "faded", "conflicts"]) { const sp = el("span"); sp.append(el("b", null, String(s[k] || 0)), k); stats.append(sp); }
+  box.append(stats, el("p", "muted", data.encrypted ? "Memory is saved encrypted." : "Memory is saved as plain text. Say “encrypt my memory” to change that."));
+  if (data.conflict) {
+    const c = el("div", "card pending"); c.append(el("p", "q", "Which is correct for “" + data.conflict.key + "”?"), el("p", null, "Before: " + data.conflict.old), el("p", null, "Now: " + data.conflict.new));
+    const row = el("div", "row"); for (const w of ["old", "new", "both", "neither"]) { const b = el("button", "btn", w); b.onclick = async () => { try { await api("memory_answer", { which: w }); refresh(true); } catch (e) { say(c, e.message); } }; row.append(b); }
+    c.append(row); box.append(c);
+  }
+  const bar = el("div", "row"), q = el("input"), kind = el("select");
+  q.type = "text"; q.placeholder = "Search memories"; q.value = memoryQuery; q.setAttribute("aria-label", "Search memories");
+  kind.setAttribute("aria-label", "Kind of memory");
+  for (const k of ["", "episodic", "semantic", "procedural", "preference", "project"]) { const o = el("option", null, k || "all kinds"); o.value = k; kind.append(o); }
+  kind.value = memoryKind;
+  const go = el("button", "btn", "Search"); go.onclick = () => { memoryQuery = q.value; memoryKind = kind.value; refresh(true); };
+  q.onkeydown = e => { if (e.key === "Enter") go.click(); };
+  bar.append(q, kind, go); box.append(bar, el("p"));
+  if (!data.items.length) box.append(el("p", "empty", "No memories match."));
+  for (const m of data.items) {
+    const card = el("div", "card"); const head = el("div", "row");
+    head.append(el("span", "tag", m.kind), el("span", null, m.text)); card.append(head);
+    card.append(el("p", "muted", [m.state, "importance " + m.importance, "used " + m.uses + "×", m.project && ("project " + m.project)].filter(Boolean).join("  ·  ")));
+    const row = el("div", "row"), edit = el("button", "btn no", "Edit"), del = el("button", "btn danger", "Delete");
+    edit.onclick = async () => { const t = prompt("Change this memory to:", m.text); if (t && t.trim() && t !== m.text) { try { await api("memory_edit", { id: m.id, text: t }); refresh(true); } catch (e) { say(card, e.message); } } };
+    del.onclick = async () => { if (confirm("Delete this memory for good?\n\n" + m.text)) { try { await api("memory_delete", { id: m.id }); refresh(true); } catch (e) { say(card, e.message); } } };
+    row.style.marginTop = "6px"; row.append(edit, del); card.append(row); box.append(card);
+  }
+}
+
+async function viewNotifications(box) {
+  const data = await api("notifications");
+  const bar = el("div", "row"), read = el("button", "btn", "Mark all read"), clear = el("button", "btn no", "Clear read");
+  read.onclick = async () => { await api("notify_read", {}); refresh(true); }; clear.onclick = async () => { await api("notify_clear", {}); refresh(true); };
+  bar.append(read, clear); box.append(bar, el("p"));
+  if (!data.items.length) box.append(el("p", "empty", "Nothing to show."));
+  for (const n of data.items) {
+    const c = el("div", "card note " + n.level + (n.read ? "" : " unread")); c.append(el("p", "q", n.text), el("p", "muted", when(n.time) + (n.source ? "  ·  " + n.source : "")));
+    box.append(c);
+  }
+}
+
+async function viewModels(box) {
+  const d = await api("models");
+  box.append(el("h2", null, "Models"), el("p", "muted", d.note));
+  if (!d.reachable) { box.append(el("p", "card strict", "Ollama is not answering, so I cannot list the models.")); }
+  for (const role of ["chat", "vision"]) {
+    const row = el("div", "card"); row.append(el("p", "q", (role === "chat" ? "Language model for talking: " : "Model for looking at pictures: ") + d[role]));
+    const sel = el("select"); sel.setAttribute("aria-label", role === "chat" ? "Language model for talking" : "Model for looking at pictures");
+    for (const m of d.installed) { const o = el("option", null, m.name + (m.params ? " (" + m.params + ")" : "") + " " + m.size_gb + " GB"); o.value = m.name; sel.append(o); }
+    const current = d.installed.find(m => m.name === d[role]) || d.installed.find(m => m.name.startsWith(d[role] + ":"));   // "moondream" is "moondream:latest"
+    if (current) sel.value = current.name; const b = el("button", "btn", "Use this one"); b.onclick = async () => { try { await api("model_set", { role, name: sel.value }); refresh(true); } catch (e) { say(row, e.message); } };
+    const r2 = el("div", "row"); r2.append(sel, b); row.append(r2); box.append(row);
+  }
+  box.append(el("h2", null, "In memory right now"));
+  if (!d.loaded.length) box.append(el("p", "empty", "No model is loaded."));
+  for (const m of d.loaded) box.append(el("p", null, m.name + " using " + m.vram_gb + " GB of graphics memory"));
+}
+
+async function viewPermissions(box) {
+  const p = await api("permissions");
+  box.append(el("h2", null, "What NEO is allowed to do (read-only)"));
+  const add = (label, text) => { const d = el("p", "tier"); d.append(el("b", null, label), el("span", null, text)); box.append(d); };
+  add("Drives it may read", (p.read || []).join(", ") || "none"); add("Never read", (p.secrets || 0) + " places with keys or saved passwords");
+  add("Folders where it may change files (only when you ask)", p.folders.join(", ") || "none"); add("Apps it can open", p.apps.join(", ") || "none"); add("Sites it knows", String(p.sites));
+  add("Apps it may drive with keys and mouse", p.ui_apps.join(", ") || "none"); add("Web services it may ask", p.apis.join(", ") || "none");
+  add("Runs without asking", p.tiers.low.length + " tools"); add("Asks you first", p.tiers.medium.join(", ") || "none"); add("Needs “I confirm”", p.tiers.high.join(", ") || "none");
+  add("Never", p.never.join("; ")); box.append(el("p", "muted", p.how_to_change));
+}
+
+const VIEWS = { approvals: viewApprovals, tasks: viewTasks, memory: viewMemory, notifications: viewNotifications, models: viewModels, permissions: viewPermissions };
+
+async function refresh(force) {
+  if (busy && !force) return; busy = true;
+  const request = ++refreshId;
+  try {
+    const snapshot = await api("overview");
+    if (request !== refreshId) return;
+    overview = snapshot; drawLights(overview); drawTabs();
+    const box = el("div", force ? "enter" : ""); await VIEWS[tab](box);
+    if (request !== refreshId) return;
+    if (!document.activeElement || !["INPUT", "SELECT"].includes(document.activeElement.tagName) || force) $("view").replaceChildren(box);
+    document.body.classList.remove("offline");
+  } catch (e) { if (request === refreshId) document.body.classList.add("offline"); }
+  finally { if (request === refreshId) busy = false; }
+}
+$("stand").onclick = async () => { try { await api(overview.indicators && overview.indicators.stood_down ? "resume" : "stand_down", {}); refresh(true); } catch (e) {} };
+drawTabs(); refresh(true); setInterval(refresh, 2500);
+</script>
+</body>
+</html>

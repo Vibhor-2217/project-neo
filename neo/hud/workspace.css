@@ -1,0 +1,45 @@
+/* Shared presentation for both local HUD pages. Leave high contrast to the accessibility theme. */
+:root {
+  --paper: #142221; --plate: #1b2d2b; --ink: #edf4ee; --dim: #bbcfc8;
+  --faint: #a1b9b1; --rule: #36504a; --rule2: #526e64;
+  --signal: #99dec3; --signal-ink: #11251f; --rest: #a4bbb2;
+  --serif: "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+}
+body.daylight {
+  --paper: #eff5f0; --plate: #fffefa; --ink: #183229; --dim: #38594e;
+  --faint: #506b60; --rule: #c4d5ca; --rule2: #90ab9b;
+  --signal: #166647; --signal-ink: #fff; --rest: #536e61;
+}
+header { align-items: center; padding-block: 16px; border-bottom: 1px solid var(--rule); }
+.brand { align-items: center; }
+.wordmark { font: 650 28px/1.1 var(--sans); letter-spacing: -.035em; }
+.workspace-label { margin: 0 0 4px; font: 600 13px/1.4 var(--sans); color: var(--dim); }
+#layoutbtn { display: none; }
+.rail section, #view .card {
+  background: var(--plate); border: 1px solid var(--rule); border-radius: 14px;
+  padding: 14px 16px; margin-block: 6px; animation: none;
+}
+.rail section:last-child { border-bottom: 1px solid var(--rule); }
+h2 { font: 600 16px/1.4 var(--sans); }
+.rail h2 b { display: none; }
+.stage figure { margin-block: 4px; }
+.stage figcaption { display: none; }
+#orb, body.fit #orb { width: min(23vh, 185px); height: min(23vh, 185px); }
+#log { background: var(--plate); border-radius: 14px; padding: 8px 14px; }
+.btn, .dock button, #killswitch, .stand, nav button, select { border-radius: 7px; }
+#killswitch, .stand { text-transform: none; letter-spacing: 0; font: 600 14px var(--sans); }
+body:not(.hc) #killswitch, body:not(.hc) .stand { border-color: var(--rule2); }
+nav[role=tablist] { gap: 4px; }
+nav button[role=tab] { font: 500 14px/1.4 var(--sans); }
+nav button[aria-selected=true] { background: var(--plate); }
+@media (min-width: 1181px) {
+  main#main { gap: 22px; grid-template-columns: minmax(210px, .85fr) minmax(360px, 1.8fr) minmax(230px, 1fr); }
+  .stage { padding: 12px 0; }
+  #layoutbtn { display: inline-flex; }
+  body.focus-view main#main { max-width: 1120px; width: 100%; margin-inline: auto; grid-template-columns: minmax(0, 2fr) minmax(250px, 1fr); }
+  body.focus-view .rail.left, body.focus-view .rail.right section:nth-child(n+5) { display: none; }
+}
+@media (max-width: 760px) {
+  #orb, body.fit #orb { width: 110px; height: 110px; }
+  main > .rail.left section { flex: none; }
+}

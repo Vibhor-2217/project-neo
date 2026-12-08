@@ -1,0 +1,5 @@
+NEO Mobile includes Qwen3-0.6B from the Qwen team, distributed under Apache License 2.0.
+Model card: https://huggingface.co/Qwen/Qwen3-0.6B
+LiteRT-LM quantization: https://huggingface.co/litert-community/Qwen3-0.6B
+Revision: 8d42ab5f1db14cad987fac57aeb17d070f9e180d
+The weights are unmodified. See LICENSE-Qwen.txt in the packaged assets.

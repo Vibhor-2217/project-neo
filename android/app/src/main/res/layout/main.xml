@@ -1,0 +1,43 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/screen" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:background="#EFF5F0">
+    <LinearLayout android:orientation="vertical" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:padding="20dp">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/brand" android:letterSpacing="0.12" android:textStyle="bold" android:textColor="#166647"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/heading" android:textSize="28sp" android:textColor="#183229"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/offline" android:textColor="#38594E"/>
+        <Button android:id="@+id/mode" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/mode_phone" android:textAllCaps="false"/>
+        <TextView android:id="@+id/field_label" android:labelFor="@id/command"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp"
+            android:text="@string/command" android:textStyle="bold" android:textColor="#183229"/>
+        <EditText android:id="@+id/command" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:importantForAutofill="no" android:singleLine="true" android:inputType="textCapSentences|textNoSuggestions"
+            android:imeOptions="actionGo|flagNoPersonalizedLearning" android:maxLength="500" android:minHeight="52dp"
+            android:saveEnabled="false"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+            <Button android:id="@+id/run" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                android:text="@string/run" android:backgroundTint="#166647" android:textColor="#FFFFFF"/>
+            <Button android:id="@+id/talk" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                android:text="@string/talk"/>
+        </LinearLayout>
+        <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="#38594E" android:accessibilityLiveRegion="polite" android:layout_marginBottom="12dp"/>
+        <Button android:id="@+id/voicechat" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/voicechat"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+            <Button android:id="@+id/tasks" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/tasks"/>
+            <Button android:id="@+id/notes" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/notes"/>
+            <Button android:id="@+id/spending" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/spent"/>
+        </LinearLayout>
+        <TextView android:id="@+id/reply" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="10dp" android:background="#FFFEFA" android:textColor="#183229" android:padding="16dp"
+            android:textSize="17sp" android:saveEnabled="false" android:accessibilityLiveRegion="polite"/>
+        <Button android:id="@+id/read" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/read_reply"/>
+        <Button android:id="@+id/more" android:layout_width="match_parent" android:layout_height="wrap_content"
+            style="?android:attr/borderlessButtonStyle" android:text="@string/more"/>
+    </LinearLayout>
+</ScrollView>

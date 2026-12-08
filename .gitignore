@@ -1,0 +1,17 @@
+# Personal data, logs and downloaded models never go into git
+data/
+logs/
+models/
+*.onnx
+*.npz
+*.bin
+*.litertlm
+*.enc
+*.pem
+*.key
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/

@@ -1,0 +1,1437 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#142221">
+<link rel="manifest" href="/manifest.json">
+<title>NEO</title>
+<style>
+  /* "Resonance": NEO has no body, so it is drawn as a vibrating plate. Grains of sand gather on the still
+     (nodal) lines of the plate, as on Ernst Chladni's plates of 1787. Each state of mind is a different
+     mode of vibration. The page around it is set like a laboratory notebook: rules, margins, figure notes. */
+  :root {
+    --paper: #12110f;
+    --plate: #171614;
+    --ink: #ece6d8;
+    --dim: #aaa395;
+    --faint: #8b8478;
+    --rule: rgba(236, 230, 216, .13);
+    --rule2: rgba(236, 230, 216, .26);
+    --signal: #ff6040;
+    --signal-ink: #160c08;
+    --cobalt: #8fa6ff;
+    --verdigris: #66cdb6;
+    --ochre: #e4bc57;
+    --ok: #86d3a3;
+    --rest: #77716a;
+    --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono: "Cascadia Mono", "Consolas", ui-monospace, "SF Mono", monospace;
+    --zoom: 1;
+    --tap: 38px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    --live: var(--ink);                /* set on body, so it follows the theme's ink */
+    zoom: var(--zoom);
+    background: var(--paper);
+    color: var(--ink);
+    font: 15px/1.55 var(--sans);
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    overflow-x: hidden;
+  }
+  body[data-state="listening"] { --live: var(--cobalt); }
+  body[data-state="thinking"] { --live: var(--verdigris); }
+  body[data-state="speaking"] { --live: var(--signal); }
+  body[data-state="standby"] { --live: var(--rest); }
+  body.daylight {
+    --paper: #f2eee5; --plate: #ebe6da; --ink: #1c1b18; --dim: #555048; --faint: #6b655c;
+    --rule: rgba(28, 27, 24, .15); --rule2: rgba(28, 27, 24, .32);
+    --signal: #c2381a; --signal-ink: #fff; --cobalt: #2c4bc4; --verdigris: #17796a; --ochre: #8a6410; --ok: #1d7445; --rest: #8f897f;
+  }
+  body.hc {
+    --paper: #000; --plate: #000; --ink: #fff; --dim: #f0f0f0; --faint: #d0d0d0; --rule: #fff; --rule2: #fff;
+    --signal: #ffd400; --signal-ink: #000; --cobalt: #7fd4ff; --verdigris: #3dff8a; --ochre: #ffd400; --ok: #3dff8a; --rest: #bdbdbd;
+  }
+  body.hc .rail section, body.hc header, body.hc form, body.hc dialog { border-width: 2px !important; }
+  body.readable { --sans: "Verdana", "Segoe UI", sans-serif; --serif: "Verdana", "Segoe UI", sans-serif; letter-spacing: .02em; word-spacing: .08em; }
+  body.readable .line .said { line-height: 1.8; }
+  body.big-targets { --tap: 48px; }
+  body.calm *, body.calm *::before, body.calm *::after { animation: none !important; transition: none !important; }
+
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+  ::selection { background: var(--signal); color: var(--signal-ink); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .skip { position: absolute; left: 12px; top: 0; z-index: 100; padding: 10px 16px; background: var(--signal); color: var(--signal-ink);
+          font-weight: 700; text-decoration: none; transform: translateY(-110%); transition: transform .2s; }
+  .skip:focus { transform: translateY(12px); }
+  kbd { font: 10.5px/1 var(--mono); padding: 2px 5px; border: 1px solid var(--rule2); border-radius: 2px; color: var(--dim); }
+
+  /* ---- masthead: a notebook's title block, with a double rule ---- */
+  header {
+    display: flex; align-items: flex-end; gap: 14px 26px; flex-wrap: wrap; margin: 0 28px; padding: 18px 0 12px;
+    border-bottom: 3px double var(--rule2);
+  }
+  .brand { display: flex; align-items: flex-end; gap: 14px; }
+  .brand svg { width: 34px; height: 34px; flex: none; margin-bottom: 4px; }
+  .brand svg circle { fill: none; stroke: var(--ink); stroke-width: 1.2; }
+  .brand svg path { fill: none; stroke: var(--live); stroke-width: 1.6; stroke-linecap: round; transition: stroke .6s; }
+  .wordmark { font: italic 600 34px/0.9 var(--serif); letter-spacing: .02em; }
+  .tag { font: 11px/1.3 var(--mono); color: var(--faint); letter-spacing: .06em; }
+  .chip { display: inline-flex; align-items: center; gap: 9px; font: 12px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--live);
+          transition: color .6s; padding-bottom: 6px; }
+  .chip i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid currentColor; position: relative; }
+  .chip i::after { content: ""; position: absolute; inset: 1.5px; border-radius: 50%; background: currentColor; animation: throb 2.4s ease-in-out infinite; }
+  body[data-state="standby"] .chip i::after { animation: none; opacity: .35; }
+  .badges { display: flex; gap: 6px 14px; flex-wrap: wrap; padding-bottom: 6px; }
+  .badge { font: 11.5px/1.2 var(--mono); color: var(--dim); white-space: nowrap; }
+  .badge::before { content: "\25CB  " / ""; color: var(--faint); }
+  .badge.on { color: var(--ok); } .badge.on::before { content: "\25CF  " / ""; color: var(--ok); }
+  .badge.warn { color: var(--ochre); } .badge.warn::before { content: "\25B3  " / ""; color: var(--ochre); }
+  .meta { margin-left: auto; display: flex; align-items: flex-end; gap: 4px 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .timebox { text-align: right; line-height: 1; margin-right: 14px; font-variant-numeric: tabular-nums; }
+  .timebox strong { display: block; font: 400 30px/1 var(--serif); letter-spacing: .01em; }
+  .timebox span { font: 11px/1.6 var(--mono); color: var(--faint); letter-spacing: .08em; }
+  #uptime { align-self: flex-end; padding-bottom: 10px; margin-right: 10px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--tap); padding: 4px 10px; white-space: nowrap;
+    cursor: pointer; border: 0; border-bottom: 1px solid transparent; background: none; color: var(--dim); text-decoration: none; font-size: 13.5px;
+    transition: color .2s, border-color .2s;
+  }
+  .btn:hover { color: var(--ink); border-bottom-color: var(--ink); }
+  .btn.icon { width: var(--tap); padding: 0; }
+  .btn svg { width: 17px; height: 17px; }
+  .btn svg .kd { fill: var(--paper); }
+  #killswitch { border: 1px solid var(--signal); color: var(--signal); font: 600 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; padding: 6px 14px; margin-left: 6px; }
+  #killswitch:hover { background: var(--signal); color: var(--signal-ink); }
+  body[data-state="standby"] #killswitch { background: var(--signal); color: var(--signal-ink); }
+
+  #offline { display: none; margin: 10px 28px 0; padding: 8px 0; border-bottom: 1px solid var(--signal); color: var(--signal); font: 13px var(--mono); }
+  #offline::before { content: "\2715  " / ""; }
+  body.offline #offline { display: block; }
+
+  /* ---- the page: two margins of notes around one figure ---- */
+  main {
+    flex: 1; display: grid; grid-template-columns: minmax(230px, 290px) minmax(0, 1fr) minmax(230px, 300px);
+    gap: 0 34px; padding: 8px 28px 8px; min-height: 0;
+  }
+  .rail { display: flex; flex-direction: column; min-width: 0; }
+  .rail section { padding: 14px 0 16px; border-bottom: 1px solid var(--rule); animation: settle .8s cubic-bezier(.2,.7,.2,1) both; }
+  .rail section:last-child { border-bottom: 0; }
+  .rail section:nth-child(2) { animation-delay: .05s; } .rail section:nth-child(3) { animation-delay: .1s; }
+  .rail section:nth-child(4) { animation-delay: .15s; } .rail section:nth-child(5) { animation-delay: .2s; } .rail section:nth-child(n+6) { animation-delay: .25s; }
+  h2 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; font: italic 400 17px/1.2 var(--serif); color: var(--ink); }
+  h2 b { font: 400 11px/1 var(--mono); font-style: normal; color: var(--faint); letter-spacing: .06em; min-width: 2.2em; }
+  .empty { color: var(--faint); margin: 0; font-size: 13.5px; }
+  .note { color: var(--dim); margin: 6px 0 0; font-size: 13px; }
+
+  /* ---- gauges: small needle meters, like those on a signal generator ---- */
+  .gauge { display: grid; grid-template-columns: 46px 1fr; gap: 12px; align-items: center; padding: 4px 0; }
+  .gauge svg { width: 46px; height: 46px; overflow: visible; }
+  .gauge .track { fill: none; stroke: var(--rule2); stroke-width: 2.4; }
+  .gauge .ticks { fill: none; stroke: var(--faint); stroke-width: 1.6; stroke-dasharray: .5 9.5; }
+  .gauge .arc { fill: none; stroke: var(--ink); stroke-width: 2.4; transition: stroke-dasharray .8s cubic-bezier(.2,.8,.2,1); }
+  .gauge .needle { stroke: var(--signal); stroke-width: 1.3; stroke-linecap: round; }
+  .gauge .hub { fill: var(--signal); }
+  .gauge[data-level="warn"] .arc { stroke: var(--ochre); }
+  .gauge[data-level="crit"] .arc { stroke: var(--signal); }
+  .gauge[data-level="crit"] .needle { animation: tremble .18s linear infinite alternate; transform-box: view-box; transform-origin: 18px 26px; }
+  .gauge .num { font: 400 21px/1 var(--serif); font-variant-numeric: tabular-nums lining-nums; }
+  .gauge .what { color: var(--dim); font-size: 12.5px; }
+  .gauge .more { color: var(--faint); font: 11.5px var(--mono); }
+  .brain { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding-top: 10px; border-top: 1px dashed var(--rule); color: var(--dim); font: 12.5px var(--mono); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--faint); flex: none; }
+  .dot.up { background: var(--ok); border-color: var(--ok); animation: throb 2.4s ease-in-out infinite; }
+
+  /* ---- ledger, proof, switches, corrections, away ---- */
+  .big { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .big b { font: 400 30px/1.1 var(--serif); font-variant-numeric: tabular-nums lining-nums; min-width: 1ch; }
+  .big span { color: var(--dim); font-size: 13px; }
+  .big .zero { color: var(--ok); }
+  .hosts { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+  .hosts li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font: 12.5px var(--mono); }
+  .hosts .meter { grid-column: 1 / -1; height: 5px; background: repeating-linear-gradient(90deg, var(--rule2) 0 1px, transparent 1px 5px); overflow: hidden; }
+  .hosts .meter i { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5px); transform-origin: left; animation: grow .8s cubic-bezier(.2,.8,.2,1) both; }
+  .verdict { display: inline-block; margin-top: 6px; padding: 2px 0; font: 12.5px/1.3 var(--mono); border-bottom: 1px solid currentColor; }
+  .verdict.yes { color: var(--ok); } .verdict.no { color: var(--signal); } .verdict.maybe { color: var(--ochre); }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: var(--tap); padding: 7px 0;
+            background: none; border: 0; border-bottom: 1px dashed var(--rule); cursor: pointer; text-align: left; }
+  .switch:last-child { border-bottom: 0; }
+  .switch .lbl b { display: block; font-weight: 600; font-size: 14px; } .switch .lbl small { color: var(--faint); font-size: 12px; }
+  /* the toggle is a slide fader, the kind on a mixing desk */
+  .switch .knob { position: relative; width: 44px; height: 18px; flex: none; }
+  .switch .knob::before { content: ""; position: absolute; left: 2px; right: 2px; top: 8px; height: 2px; background: var(--rule2); transition: background .2s; }
+  .switch .knob::after { content: ""; position: absolute; top: 1px; left: 0; width: 12px; height: 16px; border: 1.5px solid var(--dim); background: var(--paper);
+                         transition: transform .25s cubic-bezier(.2,.8,.2,1), border-color .2s, background .2s; }
+  .switch[aria-checked="true"] .knob::before { background: var(--ink); }
+  .switch[aria-checked="true"] .knob::after { transform: translateX(32px); border-color: var(--signal); background: var(--signal); }
+  .corr { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; padding: 7px 0; border-bottom: 1px dashed var(--rule); font-size: 13.5px; }
+  .corr:last-child { border-bottom: 0; }
+  .corr > span:first-child { font-family: var(--serif); font-style: italic; }
+  .corr small { grid-column: 1; color: var(--faint); }
+  .corr .acts { grid-row: 1 / span 2; grid-column: 2; display: flex; gap: 2px; }
+  .mini { min-height: 30px; padding: 2px 8px; font-size: 12px; border: 1px solid var(--rule2); }
+  .mini:hover { border-color: var(--ink); }
+  body.big-targets .mini { min-height: 44px; }
+  .summary { margin: 8px 0 0; padding: 4px 0 4px 12px; border-left: 1px solid var(--live); font: 12px/1.6 var(--mono); white-space: pre-wrap; color: var(--dim); }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; border-bottom: 1px dashed var(--rule); }
+  .row:last-child { border-bottom: 0; }
+  .row .when { font: 400 22px/1 var(--serif); font-variant-numeric: tabular-nums lining-nums; color: var(--signal); }
+  .row .name { overflow-wrap: anywhere; }
+  .issue { color: var(--ochre); margin: 0 0 6px; padding-left: 14px; position: relative; font-size: 13.5px; }
+  .issue::before { content: "!"; position: absolute; left: 0; font: 700 13px var(--mono); }
+  .tally { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 6px; }
+  .tally span b { font: 400 22px/1 var(--serif); margin-right: 5px; }
+  .tally span { color: var(--dim); }
+  .followup { color: var(--ochre); margin: 4px 0 0; }
+
+  /* ---- the figure: NEO's resonance plate ---- */
+  .stage { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding-top: 10px; }
+  figure { margin: 0; display: flex; flex-direction: column; align-items: center; width: 100%; }
+  #orb {
+    position: relative; display: block; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%;
+    width: min(44vh, 430px); height: min(44vh, 430px); flex: none; animation: fadein 1.2s both;
+  }
+  #orb:focus-visible { outline-offset: 6px; }
+  #plate { width: 100%; height: 100%; display: block; }
+  figcaption {
+    display: grid; grid-template-columns: auto 1fr auto; gap: 4px 14px; align-items: baseline; width: min(100%, 560px); margin-top: 8px; padding-top: 7px;
+    border-top: 1px solid var(--rule); font: 11.5px/1.5 var(--mono); color: var(--faint);
+  }
+  figcaption b { font: italic 400 13px var(--serif); color: var(--dim); }
+  #figread { text-align: center; }
+  #figtemper { text-align: right; color: var(--live); transition: color .6s; }
+  .stateline { display: flex; align-items: baseline; justify-content: center; gap: 14px; flex-wrap: wrap; margin: 14px 0 0; text-align: center; }
+  #stateword { margin: 0; font: italic 400 40px/1 var(--serif); color: var(--live); transition: color .6s; letter-spacing: -.005em; }
+  #stateword.swap { animation: inkin .7s cubic-bezier(.2,.7,.2,1) both; }
+  #statehint { margin: 0; color: var(--dim); font-size: 14px; }
+  #statehint:empty { display: none; }
+
+  /* ---- quick actions: labelled tabs cut into the page edge, one tap sends the sentence shown in the tooltip ---- */
+  .dock { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin: 14px 0 6px; max-width: 780px; }
+  .dock .lead { font: 11px var(--mono); color: var(--faint); letter-spacing: .1em; text-transform: uppercase; margin-right: 4px; }
+  .dock button, .reply {
+    display: inline-flex; align-items: center; gap: 7px; min-height: var(--tap); padding: 3px 12px; cursor: pointer; color: var(--dim);
+    background: color-mix(in srgb, var(--plate) 70%, transparent); border: 1px solid var(--rule); border-radius: 3px;
+    font: 13.5px/1.2 var(--sans); transition: color .2s, border-color .2s, background .2s, transform .15s;
+  }
+  .dock button span { font-style: normal; color: var(--faint); font-size: 13px; transition: color .2s; }
+  .dock button:hover, .reply:hover { color: var(--ink); border-color: var(--rule2); background: var(--rule); }
+  .dock button:hover span { color: var(--live); }
+  .dock button:active, .reply:active { transform: translateY(1px); }
+  .dock button.sent { border-color: var(--live); color: var(--ink); }
+  .dock button.danger { color: var(--signal); border-color: color-mix(in srgb, var(--signal) 45%, transparent); }
+  .dock button.danger span { color: var(--signal); }
+  .dock button.danger:hover { background: var(--signal); color: var(--signal-ink); border-color: var(--signal); }
+  .dock button.danger:hover span { color: var(--signal-ink); }
+  body[data-state="standby"] .dock button.danger { background: var(--signal); color: var(--signal-ink); }
+  body[data-state="standby"] .dock button.danger span { color: var(--signal-ink); }
+
+  /* ---- answers NEO is waiting for: the one thing on the page allowed to shout ---- */
+  .confirm { width: min(100%, 640px); margin: 2px 0 12px; border: 1px solid var(--signal); border-left-width: 4px; background: color-mix(in srgb, var(--signal) 7%, var(--paper));
+             padding: 12px 16px 14px; animation: inkin .35s cubic-bezier(.2,.7,.2,1) both; }
+  .confirm[hidden] { display: none; }
+  .confirm h2 { color: var(--signal); margin-bottom: 6px; }
+  .confirm h2 b { color: var(--signal); }
+  .ask { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; align-items: center; padding: 8px 0; border-top: 1px dashed var(--rule2); }
+  .ask:first-of-type { border-top: 0; }
+  .ask .q { font: 18px/1.35 var(--serif); overflow-wrap: anywhere; }
+  .ask .q small { display: block; margin-top: 2px; font: 11.5px/1.4 var(--mono); color: var(--dim); }
+  .ask .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+  .ask input { min-height: var(--tap); width: 9.5em; padding: 4px 8px; border: 1px solid var(--rule2); background: var(--paper); }
+  .ask .yes { background: var(--ink); color: var(--paper); border: 1px solid var(--ink); }
+  .ask .yes:hover { background: var(--ok); border-color: var(--ok); color: var(--paper); }
+  .ask .no { border: 1px solid var(--rule2); color: var(--ink); }
+  .ask .no:hover { border-color: var(--signal); color: var(--signal); }
+  .ask .left { grid-column: 1 / -1; height: 3px; background: var(--rule); overflow: hidden; }
+  .ask .left i { display: block; height: 100%; background: var(--signal); transform-origin: left; transition: transform 1s linear; }
+  .ask .err { grid-column: 1 / -1; margin: 0; color: var(--signal); font-size: 13px; }
+  .replies { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; margin: 6px 0 0; }
+  .replies[hidden] { display: none; }
+  .replies .lead { font: 11px var(--mono); color: var(--faint); letter-spacing: .1em; text-transform: uppercase; margin-right: 4px; }
+
+  /* ---- the plate's halo: a state lamp, lit only while NEO listens, works or speaks ---- */
+  .halo { position: absolute; inset: -9px; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .6s;
+          background: conic-gradient(from 0deg, transparent 0 62%, color-mix(in srgb, var(--live) 75%, transparent) 86%, transparent 100%);
+          -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+                  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); }
+  body[data-state="thinking"] .halo { opacity: 1; animation: spin 1.8s linear infinite; }
+  body[data-state="listening"] .halo { opacity: 1; background: color-mix(in srgb, var(--live) 70%, transparent); animation: breathe 1.6s ease-in-out infinite; }
+  body[data-state="speaking"] .halo { opacity: .8; background: color-mix(in srgb, var(--live) 55%, transparent); }
+  body.asking .halo { opacity: 1; background: var(--signal); animation: breathe 1.2s ease-in-out infinite; }
+  .elapsed { font: 12px/1 var(--mono); color: var(--live); border: 1px solid currentColor; padding: 4px 8px; border-radius: 99px; font-variant-numeric: tabular-nums; }
+  .elapsed:empty { display: none; }
+
+  /* ---- what NEO is doing: a timeline with the present at the top ---- */
+  .tl { list-style: none; margin: 0; padding: 0 0 0 14px; position: relative; }
+  .tl::before { content: ""; position: absolute; left: 3px; top: 6px; bottom: 6px; width: 1px; background: var(--rule2); }
+  .tl li { position: relative; padding: 3px 0 9px; }
+  .tl li::before { content: ""; position: absolute; left: -14px; top: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--paper); border: 1.5px solid var(--faint); }
+  .tl li.now::before { border-color: var(--live); background: var(--live); animation: throb 1.6s ease-in-out infinite; }
+  .tl li.ok::before { border-color: var(--ok); background: var(--ok); }
+  .tl li.bad::before { border-color: var(--signal); background: var(--signal); }
+  .tl li.wait::before { border-color: var(--signal); }
+  .tl .what { display: block; font-size: 13.5px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tl li.now .what { color: var(--ink); font-weight: 600; }
+  .tl .meta2 { display: block; font: 11px/1.5 var(--mono); color: var(--faint); }
+  .tl li.bad .meta2 { color: var(--signal); }
+
+  /* ---- briefing: headlines and mail, set like marginal notes ---- */
+  .brief h3 { margin: 10px 0 4px; font: 400 10.5px/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
+  .brief h3:first-child { margin-top: 0; }
+  .brief ul { list-style: none; margin: 0; padding: 0; }
+  .brief li { padding: 5px 0; border-bottom: 1px dashed var(--rule); font-size: 13.5px; line-height: 1.45; }
+  .brief li:last-child { border-bottom: 0; }
+  .brief li .t { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .brief li small { display: block; font: 11px/1.5 var(--mono); color: var(--faint); }
+  .brief li.high .t::before { content: "\25B2  " / ""; color: var(--signal); font-size: 10px; }
+  .brief li.high small { color: var(--signal); }
+  .brief .mini { margin-top: 8px; }
+
+  /* ---- the conversation, set as a transcript ---- */
+  #log {
+    width: 100%; max-width: 760px; flex: 1 1 0; min-height: 170px; max-height: 40vh; overflow-y: auto; padding: 4px 6px 8px 0; margin-top: 4px;
+    border-top: 1px solid var(--rule); scrollbar-width: thin; scrollbar-color: var(--rule2) transparent;
+  }
+  .line { display: grid; grid-template-columns: 5.2em 1fr auto; gap: 0 14px; padding: 8px 0; border-bottom: 1px dashed var(--rule); }
+  .line .who { font: 11px/2 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); text-align: right; }
+  .line .said { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 68ch; }
+  .line .at { font: 10.5px/2.1 var(--mono); color: var(--faint); opacity: 0; transition: opacity .2s; }
+  .line:hover .at, .line:focus-within .at { opacity: 1; }
+  .line.neo .who { color: var(--ink); }
+  .line.neo .said { font: 17px/1.5 var(--serif); }
+  .line.you .said { color: var(--dim); }
+  .line.ignored { opacity: .55; font-size: 13px; }
+  .line.ignored .said::before { content: "Not for NEO: "; color: var(--faint); }
+  .line.action .said { font: 12.5px/1.7 var(--mono); color: var(--dim); }
+  .line.alert .who, .line.alert .said { color: var(--signal); }
+  .line.alert .who::before { content: "! "; }
+  .line.fresh { animation: inkin .5s cubic-bezier(.2,.7,.2,1); }
+
+  /* ---- live captions ---- */
+  #caption { display: none; position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 30; width: min(900px, calc(100% - 30px));
+             padding: 16px 22px; background: var(--paper); border: 1px solid var(--ink); border-top: 4px solid var(--live); color: var(--ink);
+             font: clamp(19px, 2.4vw, 27px)/1.4 var(--serif); text-align: center; }
+  body.captions #caption.show { display: block; animation: inkin .3s both; }
+
+  /* ---- command line: a ruled line on a form ---- */
+  form {
+    display: flex; align-items: center; gap: 12px; margin: 4px auto 6px; padding: 6px 0;
+    max-width: 960px; width: calc(100% - 56px); border-bottom: 2px solid var(--rule2); transition: border-color .25s;
+  }
+  form:focus-within { border-bottom-color: var(--live); }
+  .prompt { font: italic 22px/1 var(--serif); color: var(--live); transition: color .6s; }
+  #text { flex: 1; min-width: 0; background: transparent; border: 0; padding: 10px 2px; font: 17px var(--serif); }
+  #text::placeholder { color: var(--faint); font-style: italic; }
+  #text:focus { outline: none; }
+  #send {
+    display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--ink); min-height: var(--tap); padding: 6px 18px; cursor: pointer;
+    background: var(--ink); color: var(--paper); font: 600 12px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; transition: background .2s, color .2s;
+  }
+  #send:hover { background: var(--signal); border-color: var(--signal); color: var(--signal-ink); }
+  #send:disabled { opacity: .45; cursor: default; }
+  #send svg { width: 14px; height: 14px; }
+
+  footer { display: flex; justify-content: center; gap: 26px; flex-wrap: wrap; padding: 2px 20px 12px; color: var(--faint); font: 11px/1.6 var(--mono); letter-spacing: .06em; }
+  footer span::before { content: "\2014  " / ""; }
+
+  /* ---- dialogs: loose sheets laid on the page ---- */
+  dialog { border: 1px solid var(--rule2); border-top: 3px double var(--rule2); padding: 0; color: var(--ink); width: min(620px, calc(100% - 24px));
+           background: var(--paper); box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+  dialog::backdrop { background: rgba(8, 8, 7, .66); }
+  dialog[open] { animation: inkin .25s cubic-bezier(.2,.8,.2,1); }
+  .dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px; border-bottom: 1px solid var(--rule); }
+  .dlg-head h3 { margin: 0; font: italic 400 20px/1.2 var(--serif); }
+  .dlg-body { padding: 12px 18px 18px; }
+  #pal-input { width: 100%; padding: 10px 2px; border: 0; border-bottom: 2px solid var(--rule2); background: none; font: 18px var(--serif); }
+  #pal-input:focus { outline: none; border-bottom-color: var(--signal); }
+  #pal-list { list-style: none; margin: 10px 0 0; padding: 0; max-height: 50vh; overflow-y: auto; }
+  #pal-list li { display: flex; align-items: center; gap: 12px; padding: 8px 10px; cursor: pointer; border-left: 2px solid transparent; }
+  #pal-list li span.ico { width: 22px; text-align: center; color: var(--faint); }
+  #pal-list li small { margin-left: auto; color: var(--faint); font-family: var(--mono); }
+  #pal-list li[aria-selected="true"] { border-left-color: var(--signal); background: var(--rule); }
+  .opt { display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; align-items: center; padding: 10px 0; border-bottom: 1px dashed var(--rule); }
+  .opt:last-of-type { border-bottom: 0; }
+  .opt small { color: var(--faint); grid-column: 1; }
+  .opt select { grid-row: 1 / span 2; grid-column: 2; max-width: 240px; min-height: var(--tap); padding: 4px 8px; border: 1px solid var(--rule2); background: var(--paper); }
+  .seg { display: inline-flex; border: 1px solid var(--rule2); grid-row: 1 / span 2; grid-column: 2; }
+  .seg button { min-width: 46px; min-height: var(--tap); border: 0; background: none; cursor: pointer; padding: 4px 10px; font-family: var(--serif); }
+  .seg button + button { border-left: 1px solid var(--rule); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .opt .switch { grid-row: 1 / span 2; grid-column: 2; width: auto; border: 0; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 9px 16px; margin: 0; }
+  .keys dd { margin: 0; color: var(--dim); }
+
+  /* ---- toasts: a slip of paper ---- */
+  #toasts { position: fixed; right: 22px; bottom: 96px; z-index: 40; display: grid; gap: 8px; width: min(360px, calc(100% - 36px)); }
+  .toast { padding: 9px 14px; border: 1px solid var(--rule2); border-left: 3px solid var(--live); background: var(--paper); box-shadow: 0 10px 26px rgba(0,0,0,.35);
+           animation: inkin .28s both; font-size: 13.5px; }
+  .toast.err { border-left-color: var(--signal); color: var(--signal); }
+
+  #tabs { display: none; }
+
+  @keyframes throb { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+  @keyframes settle { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes fadein { from { opacity: 0; } }
+  @keyframes inkin { from { opacity: 0; filter: blur(2px); transform: translateY(4px); } }
+  @keyframes grow { from { transform: scaleX(0); } }
+  @keyframes tremble { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+  @keyframes spin { to { transform: rotate(1turn); } }
+  @keyframes breathe { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+  body.paused *, body.paused *::before, body.paused *::after { animation-play-state: paused !important; }
+
+  @media (max-width: 1400px) { .brand .tag, #uptime { display: none; } }
+  /* a wide screen shows the whole notebook at once: each margin scrolls by itself, the plate and the command line stay put */
+  @media (min-width: 1181px) and (min-height: 640px) {
+    body.fit { height: 100vh; overflow: hidden; }
+    body.fit main { overflow: hidden; }
+    body.fit .rail, body.fit .stage { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--rule2) transparent; }
+    body.fit .rail { padding-right: 8px; }
+    body.fit #orb { width: min(40vh, 420px); height: min(40vh, 420px); }
+    body.fit #log { min-height: 140px; max-height: none; }
+  }
+  @media (max-width: 1180px) {
+    main { grid-template-columns: minmax(0, 1fr) minmax(240px, 300px); }
+    main > .rail.left { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; order: 3; gap: 0 30px; border-top: 3px double var(--rule2); }
+    main > .rail.left section { flex: 1 1 250px; }
+  }
+  @media (max-width: 760px) {
+    body { --tap: 46px; font-size: 15.5px; padding-bottom: calc(140px + env(safe-area-inset-bottom)); }
+    header { margin: 0 14px; padding: 12px 0 8px; gap: 8px 12px; align-items: center; }
+    .wordmark { font-size: 28px; }
+    .meta { margin-left: 0; width: 100%; justify-content: space-between; align-items: center; }
+    .timebox { margin-right: auto; } .timebox strong { font-size: 24px; }
+    .chip { padding-bottom: 0; }
+    .brand .tag, .timebox span, #uptime, footer, .btn kbd, #panellink .lbl, #palbtn .lbl, .dock .lead { display: none; }
+    main { display: block; padding: 6px 14px; }
+    main > .stage, main > .rail { display: none; }
+    body[data-tab="talk"] .stage, body[data-tab="status"] .rail.left, body[data-tab="day"] .rail.right { display: flex; }
+    .rail.left { flex-direction: column; border-top: 0; }
+    #orb { width: min(66vw, 270px); height: min(66vw, 270px); }
+    .dock { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; width: 100%; padding-bottom: 4px; scrollbar-width: none; }
+    .dock button { flex: none; }
+    .ask { grid-template-columns: 1fr; } .ask .acts { justify-content: flex-start; }
+    figcaption { grid-template-columns: 1fr; text-align: center; } #figtemper { text-align: center; }
+    #stateword { font-size: 32px; }
+    #log { max-height: none; min-height: 140px; }
+    .line { grid-template-columns: 3.8em 1fr; } .line .at { display: none; }
+    form { position: fixed; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom)); width: auto; margin: 0; z-index: 34; padding: 6px 14px;
+           background: var(--paper); border-top: 1px solid var(--rule); }
+    #caption { bottom: 150px; }
+    #toasts { bottom: 150px; right: 8px; }
+    #tabs { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 35;
+            padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); background: var(--paper); border-top: 3px double var(--rule2); }
+    #tabs button { display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 54px; border: 0; background: none; color: var(--dim);
+                   font: 12px var(--sans); cursor: pointer; border-top: 2px solid transparent; }
+    #tabs button span { font: italic 19px/1.2 var(--serif); }
+    #tabs button[aria-selected="true"] { color: var(--ink); border-top-color: var(--live); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+  @media (forced-colors: active) {
+    .switch .knob::after { border-color: CanvasText; }
+    .switch[aria-checked="true"] .knob::after { background: Highlight; }
+  }
+</style>
+<link rel="stylesheet" href="/workspace.css">
+</head>
+<body data-state="starting" data-tab="talk">
+<a class="skip" href="#text">Skip to the command box</a>
+
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="17"/>
+      <path d="M6 14 Q20 26 34 14 M6 26 Q20 14 34 26"/>
+    </svg>
+    <div>
+      <div class="wordmark">Neo</div>
+      <div class="tag">Personal workspace</div>
+    </div>
+  </div>
+  <span class="chip" role="status" aria-live="polite" title="What NEO is doing"><i aria-hidden="true"></i><span id="statechip">Starting</span></span>
+  <div class="badges" id="badges" aria-label="Privacy state"></div>
+  <div class="meta">
+    <div class="timebox"><strong id="clock">--:--</strong><span id="date"></span></div>
+    <span id="uptime" class="tag"></span>
+    <button id="layoutbtn" type="button" class="btn" aria-controls="main" aria-pressed="true" title="Toggle the quieter desktop layout">Focus view</button>
+    <button id="palbtn" class="btn" type="button" aria-haspopup="dialog" title="Search every action (Ctrl+K)">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      <span class="lbl">Actions</span><kbd>Ctrl K</kbd></button>
+    <button id="comfortbtn" class="btn icon" type="button" aria-haspopup="dialog" title="Comfort and accessibility" aria-label="Comfort and accessibility settings">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="3" r="1.6" fill="currentColor"/><path d="M3 6h10M8 6v4m0 0-2.5 4.5M8 10l2.5 4.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+    <a href="/panel" id="panellink" class="btn" title="Approvals, tasks, memory, notifications, models and permissions">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.3"/><circle cx="5" cy="4" r="1.6" class="kd" stroke="currentColor" stroke-width="1.3"/><circle cx="11" cy="8" r="1.6" class="kd" stroke="currentColor" stroke-width="1.3"/><circle cx="7" cy="12" r="1.6" class="kd" stroke="currentColor" stroke-width="1.3"/></svg>
+      <span class="lbl">Control centre</span></a>
+    <button id="killswitch" class="btn" type="button" title="Stops everything NEO is doing until you resume (Alt+S)">Stand down</button>
+  </div>
+</header>
+<div id="offline" role="alert">Lost contact with NEO. Trying again.</div>
+
+<main id="main">
+  <aside class="rail left" aria-label="Machine and privacy">
+    <section aria-labelledby="h-sys">
+      <h2 id="h-sys"><b>i.</b> Systems</h2>
+      <div id="gauges"></div>
+      <div class="brain"><span class="dot" id="braindot" aria-hidden="true"></span><span id="braintext">Language model</span></div>
+    </section>
+    <section aria-labelledby="h-ledger">
+      <h2 id="h-ledger"><b>ii.</b> Privacy ledger</h2>
+      <div id="ledger"><p class="empty">Loading what NEO sent out today.</p></div>
+    </section>
+    <section aria-labelledby="h-proof">
+      <h2 id="h-proof"><b>iii.</b> Prove it</h2>
+      <div id="proof"><p class="empty">Nothing done yet this session.</p></div>
+    </section>
+    <section aria-labelledby="h-notice">
+      <h2 id="h-notice"><b>iv.</b> What NEO may notice</h2>
+      <div id="switches"><p class="empty">Loading.</p></div>
+    </section>
+  </aside>
+
+  <section class="stage" aria-label="Talk to NEO">
+    <h1 class="workspace-label">Conversation</h1>
+    <section id="confirm" class="confirm" hidden aria-labelledby="h-confirm">
+      <h2 id="h-confirm"><b>!</b> NEO is waiting for your answer</h2>
+      <div id="confirm-list" aria-live="assertive"></div>
+    </section>
+    <figure>
+      <button id="orb" type="button" aria-label="NEO's resonance plate, which shows its state. Opens the action list.">
+        <span class="halo" aria-hidden="true"></span>
+        <canvas id="plate" aria-hidden="true"></canvas>
+      </button>
+      <figcaption aria-hidden="true">
+        <b>Fig. 1</b><span id="figread">Resonance plate · tuning</span><span id="figtemper">settling</span>
+      </figcaption>
+    </figure>
+    <div class="stateline">
+      <p id="stateword" aria-hidden="true">Starting</p>
+      <span id="elapsed" class="elapsed" aria-hidden="true"></span>
+      <p id="statehint"></p>
+    </div>
+    <nav class="dock" id="dock" aria-label="Quick actions"><span class="lead" aria-hidden="true">Try</span></nav>
+    <div id="replies" class="replies" hidden role="group" aria-label="Quick replies"><span class="lead" aria-hidden="true">Reply</span></div>
+    <div id="log" role="log" aria-live="polite" aria-label="Conversation" tabindex="0"></div>
+  </section>
+
+  <aside class="rail right" aria-label="Your day">
+    <section aria-labelledby="h-act">
+      <h2 id="h-act"><b>v.</b> What NEO is doing</h2>
+      <ol id="activity" class="tl" aria-live="off"></ol>
+    </section>
+    <section aria-labelledby="h-att"><h2 id="h-att"><b>vi.</b> Needs attention</h2><div id="attention"></div></section>
+    <section aria-labelledby="h-cam" id="camera-card" hidden>
+      <h2 id="h-cam"><b>vi&#8239;b.</b> Camera — last picture</h2>
+      <img id="camera-img" alt="The last picture NEO took with the camera" style="width:100%;border-radius:8px;display:block">
+      <p class="note" id="camera-note"></p>
+    </section>
+    <section aria-labelledby="h-timers"><h2 id="h-timers"><b>vii.</b> Timers</h2><div id="timers"></div></section>
+    <section aria-labelledby="h-brief">
+      <h2 id="h-brief"><b>viii.</b> Briefing</h2>
+      <div id="briefing" class="brief"><p class="empty">Loading.</p></div>
+    </section>
+    <section aria-labelledby="h-away">
+      <h2 id="h-away"><b>ix.</b> Away mode</h2>
+      <div id="away"><p class="empty">Loading.</p></div>
+    </section>
+    <section aria-labelledby="h-corr"><h2 id="h-corr"><b>x.</b> Learned corrections</h2><div id="corrections"><p class="empty">Loading.</p></div></section>
+    <section aria-labelledby="h-jobs"><h2 id="h-jobs"><b>xi.</b> Job applications</h2><div id="jobs"></div></section>
+    <section aria-labelledby="h-mem"><h2 id="h-mem"><b>xii.</b> Memory</h2><p class="note" id="memory"></p></section>
+  </aside>
+</main>
+
+<div id="caption" role="status" aria-live="off"></div>
+<div id="toasts" aria-live="polite"></div>
+
+<form id="cmd" autocomplete="off" role="search" aria-label="Send NEO a command">
+  <span class="prompt" aria-hidden="true">&#8594;</span>
+  <label for="text" class="sr">Command</label>
+  <input id="text" type="text" maxlength="500" placeholder="Write to NEO, or just speak. Ctrl+K for every action, ? for shortcuts" list="recent-cmds">
+  <datalist id="recent-cmds"></datalist>
+  <button type="submit" id="send">Send
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h10M8 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>
+  </button>
+</form>
+<footer aria-hidden="true"><span>Runs on this laptop</span><span>Checks before it says done</span><span>Every action audited</span></footer>
+
+<nav id="tabs" role="tablist" aria-label="Sections">
+  <button role="tab" data-tab="talk" aria-selected="true"><span aria-hidden="true">&#8776;</span>Talk</button>
+  <button role="tab" data-tab="status" aria-selected="false"><span aria-hidden="true">i</span>Status</button>
+  <button role="tab" data-tab="day" aria-selected="false"><span aria-hidden="true">v</span>My day</button>
+  <button role="tab" data-tab="comfort" aria-selected="false"><span aria-hidden="true">&#9675;</span>Comfort</button>
+</nav>
+
+<dialog id="palette" aria-labelledby="pal-title">
+  <div class="dlg-head"><h3 id="pal-title">Actions</h3><button class="btn mini" type="button" data-close>Close <kbd>Esc</kbd></button></div>
+  <div class="dlg-body">
+    <label for="pal-input" class="sr">Search actions, or type any command</label>
+    <input id="pal-input" type="text" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list" placeholder="Search actions, or type any command and press Enter">
+    <ul id="pal-list" role="listbox" aria-label="Actions"></ul>
+  </div>
+</dialog>
+
+<dialog id="comfort" aria-labelledby="comfort-title">
+  <div class="dlg-head"><h3 id="comfort-title">Comfort and accessibility</h3><button class="btn mini" type="button" data-close>Done <kbd>Esc</kbd></button></div>
+  <div class="dlg-body" id="comfort-body"></div>
+</dialog>
+
+<dialog id="keys" aria-labelledby="keys-title">
+  <div class="dlg-head"><h3 id="keys-title">Keyboard shortcuts</h3><button class="btn mini" type="button" data-close>Close <kbd>Esc</kbd></button></div>
+  <div class="dlg-body">
+    <dl class="keys">
+      <dt><kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd></dt><dd>Open the action list</dd>
+      <dt><kbd>Enter</kbd></dt><dd>Send what you typed</dd>
+      <dt><kbd>&uarr;</kbd> <kbd>&darr;</kbd></dt><dd>Earlier commands, in the command box</dd>
+      <dt><kbd>Alt</kbd> <kbd>S</kbd></dt><dd>Stand down, or resume</dd>
+      <dt><kbd>Alt</kbd> <kbd>C</kbd></dt><dd>Comfort and accessibility</dd>
+      <dt><kbd>Alt</kbd> <kbd>L</kbd></dt><dd>Jump to the conversation</dd>
+      <dt><kbd>?</kbd></dt><dd>This list</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Close any window</dd>
+    </dl>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+const TOKEN = "__TOKEN__";
+const HINTS = {
+  starting: ["Starting", "Loading the speech and language models."],
+  idle: ["Ready", "Say \u201cHey NEO\u201d, pick a suggestion, or write below."],
+  listening: ["Listening", "Go ahead."],
+  thinking: ["Thinking", "Working on it."],
+  speaking: ["Speaking", ""],
+  standby: ["Standing by", "Everything is stopped. Press Resume, or say \u201cHey NEO, resume\u201d."]
+};
+// One-tap actions. Each one is an ordinary sentence sent to NEO, so the same safety checks apply as when you say it.
+const ACTIONS = [
+  { ico: "\u2316", label: "What's on my screen", cmd: "what's on my screen", dock: 1 },
+  { ico: "\u2709", label: "Check my email", cmd: "check my email", dock: 2 },
+  { ico: "\u2637", label: "Latest news", cmd: "give me summary of the news", dock: 3 },
+  { ico: "\u2630", label: "Plan my day", cmd: "plan my day", dock: 4 },
+  { ico: "\u25CE", label: "What did I miss?", cmd: "I'm back, what did I miss", dock: 5 },
+  { ico: "\u2605", label: "Top priority", cmd: "what should I work on next", dock: 6 },
+  { ico: "\u23F1", label: "Focus 25m", cmd: "start a 25 minute focus session", dock: 7 },
+  { ico: "\u2713", label: "Prove it", cmd: "prove it", dock: 8 },
+  { ico: "\u2709", label: "Inbox digest", cmd: "summarise my inbox" },
+  { ico: "\u2600", label: "Morning briefing", cmd: "morning briefing" },
+  { ico: "\u26E8", label: "Privacy ledger", cmd: "what did you send to the internet today" },
+  { ico: "\u2690", label: "Step away", cmd: "I'm stepping away, keep an eye on my laptop" },
+  { ico: "\u270E", label: "My tasks", cmd: "what are my tasks" },
+  { ico: "\u2398", label: "Clipboard", cmd: "what's on my clipboard" },
+  { ico: "\u25C8", label: "Index documents", cmd: "index my documents" },
+  { ico: "\u2211", label: "Spending summary", cmd: "how much did I spend this week" },
+  { ico: "\u266B", label: "Focus music", cmd: "play some focus music" },
+  { ico: "\u25A3", label: "Screenshot", cmd: "take a screenshot" },
+  { ico: "\u2301", label: "Battery", cmd: "battery" },
+  { ico: "\u263C", label: "Brightness status", cmd: "what's my brightness" },
+  { ico: "\u2637", label: "Weekly report", cmd: "what did I do this week" },
+  { ico: "\u2399", label: "Save clipboard as note", cmd: "save my clipboard as a note" },
+  { ico: "\u23F2", label: "Timer, 5 minutes", cmd: "set a timer for 5 minutes" },
+  { ico: "\u23F8", label: "Pause the music", cmd: "pause the music" },
+  { ico: "\u23ED", label: "Next song", cmd: "next song" },
+  { ico: "\u266A", label: "Relaxing music", cmd: "play some relaxing music" },
+  { ico: "\u2709", label: "Draft an email", cmd: "draft an email" },
+  { ico: "\u270D", label: "Write a poem", cmd: "write a poem" },
+  { ico: "\u2630", label: "List the desktop", cmd: "list desktop" },
+  { ico: "\u2B13", label: "Open downloads", cmd: "open downloads" },
+  { ico: "\u29C9", label: "Which windows are open", cmd: "show me what windows I have open" },
+  { ico: "\u2699", label: "Why is my laptop slow", cmd: "why is my laptop slow" },
+  { ico: "\u21AF", label: "Is the internet working", cmd: "is the internet working" },
+  { ico: "\u2600", label: "What did I work on today", cmd: "what did I work on today" },
+  { ico: "\u2766", label: "What do you remember about me", cmd: "what do you remember about me" },
+  { ico: "\u270E", label: "Read my notes", cmd: "read my notes" },
+  { ico: "\u2191", label: "Volume up", cmd: "volume up" },
+  { ico: "\u2193", label: "Volume down", cmd: "volume down" },
+  { ico: "\u29BF", label: "Lock the laptop", cmd: "lock the laptop" },
+  { ico: "\u2611", label: "List my corrections", cmd: "list my corrections" },
+  { ico: "\u2753", label: "What can you do", cmd: "what can you do" }
+];
+
+let after = 0, timers = [], timersAt = Date.now(), uptime = 0, uptimeAt = Date.now(), lastState = "", insightsOk = true;
+const $ = id => document.getElementById(id);
+const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+const isCalm = () => motionQuery.matches || document.body.classList.contains("calm");
+
+// ---- comfort settings, remembered on this computer only ----------------------------------------------------------------------
+const PREFS_KEY = "neo-comfort";
+const prefs = Object.assign({ zoom: 1, hc: false, daylight: false, focus: true, calm: true, still: false, captions: false, readable: false, big: false },
+                            JSON.parse(localStorage.getItem(PREFS_KEY) || "{}"));
+function applyPrefs() {
+  const b = document.body;
+  document.documentElement.style.setProperty("--zoom", prefs.zoom);
+  b.classList.toggle("hc", prefs.hc); b.classList.toggle("daylight", prefs.daylight && !prefs.hc); b.classList.toggle("calm", prefs.calm); b.classList.toggle("still", prefs.still);
+  b.classList.toggle("captions", prefs.captions); b.classList.toggle("readable", prefs.readable); b.classList.toggle("big-targets", prefs.big);
+  b.classList.toggle("fit", Number(prefs.zoom) === 1);              // fit-to-window only at normal size; larger text scrolls the page
+  b.classList.toggle("focus-view", prefs.focus);
+  $("layoutbtn").setAttribute("aria-pressed", String(prefs.focus));
+  $("layoutbtn").textContent = prefs.focus ? "Show all panels" : "Focus view";
+  $("layoutbtn").setAttribute("aria-label", "Focus view");
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = prefs.hc ? "#000000" : prefs.daylight ? "#eff5f0" : "#142221";
+  localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+}
+applyPrefs();
+$("layoutbtn").onclick = () => { prefs.focus = !prefs.focus; applyPrefs(); };
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;     // text only: names and replies can never become markup
+  return node;
+}
+function toast(text, bad) {
+  const t = el("div", "toast" + (bad ? " err" : ""), text);
+  $("toasts").append(t);
+  setTimeout(() => t.remove(), 4200);
+}
+function switchButton(label, detail, on, onToggle) {
+  const b = el("button", "switch"); b.type = "button"; b.setAttribute("role", "switch"); b.setAttribute("aria-checked", on ? "true" : "false");
+  const lbl = el("span", "lbl"); lbl.append(el("b", null, label));
+  if (detail) lbl.append(el("small", null, detail));
+  b.append(lbl, el("span", "knob"));
+  b.addEventListener("click", () => { const next = b.getAttribute("aria-checked") !== "true"; b.setAttribute("aria-checked", next ? "true" : "false"); onToggle(next); });
+  return b;
+}
+
+// ---- the resonance plate ---------------------------------------------------------------------------------------------------
+// Grains are shaken hardest where the plate moves most and come to rest on the lines that stay still, so the pattern
+// you see is the shape of the current vibration. Each state of NEO drives the plate in a different mode:
+//   idle: slow, simple square modes that change every few seconds;  listening: concentric rings, like a struck drum;
+//   thinking: modes that keep changing, so the sand never quite settles;  speaking: a hexagonal mode, shaken in syllables;
+//   standby: the driver is off and the sand lies still.  New lines in the conversation tap the plate.
+const Plate = (function () {
+  const canvas = $("plate"), ctx = canvas.getContext("2d");
+  const PI = Math.PI;
+  const IDLE = [["sq", 1, 2], ["sq", 2, 3], ["sq", 1, 4], ["sq", 2, 5], ["ring", 3, 2], ["sq", 3, 4]];
+  const THINK = [["sq", 3, 5], ["sq", 2, 7], ["sq", 4, 7], ["sq", 1, 6], ["sq", 5, 6], ["sq", 3, 8]];
+  const SPEAK = [["hex", 7, 0], ["hex", 9, 0], ["hex", 8, 0]];
+  let size = 0, dpr = 1, n = 0, xs = null, ys = null;
+  let prev = ["sq", 1, 2, 0], next = ["sq", 1, 2, 0], blend = 1, rot = 0;
+  let state = "starting", modeAt = 0, cycle = 0, kick = 1, alertGlow = 0, settled = 0, frameNo = 0;
+  let running = false, last = 0, colours = {};
+
+  function field(m, x, y) {
+    const [kind, a, b, r] = m;
+    const c = Math.cos(r), s = Math.sin(r), u = x * c - y * s, v = x * s + y * c;
+    if (kind === "ring") {
+      const rad = Math.sqrt(u * u + v * v), th = Math.atan2(v, u);
+      return Math.sin(a * PI * rad) * (b ? Math.cos(b * th) : 1);
+    }
+    if (kind === "hex") {
+      return Math.cos(a * u) + Math.cos(a * (u * .5 + v * .866)) + Math.cos(a * (u * .5 - v * .866)) + .2;
+    }
+    const p = (u + 1) * .5 * PI, q = (v + 1) * .5 * PI;
+    return Math.cos(b * p) * Math.cos(a * q) - Math.cos(a * p) * Math.cos(b * q);
+  }
+  function F(x, y) { return blend >= 1 ? field(next, x, y) : field(prev, x, y) * (1 - blend) + field(next, x, y) * blend; }
+
+  function readColours() {
+    const cs = getComputedStyle(document.body);
+    colours = { grain: cs.getPropertyValue("--live").trim(), ink: cs.getPropertyValue("--ink").trim(), plate: cs.getPropertyValue("--plate").trim(),
+                paper: cs.getPropertyValue("--paper").trim(), rule: cs.getPropertyValue("--rule2").trim(), faint: cs.getPropertyValue("--faint").trim(),
+                signal: cs.getPropertyValue("--signal").trim() };
+  }
+  function resize() {
+    const box = canvas.getBoundingClientRect();
+    const s = Math.max(120, Math.round(box.width)), r = Math.min(2, window.devicePixelRatio || 1);
+    if (s === size && r === dpr) return;
+    size = s; dpr = r; canvas.width = canvas.height = Math.round(s * r);
+    const want = Math.max(900, Math.min(4200, Math.round(s * s * .022)));
+    if (want !== n) {
+      n = want; xs = new Float32Array(n); ys = new Float32Array(n);
+      for (let i = 0; i < n; i++) scatter(i);
+    }
+  }
+  function scatter(i) { const a = Math.random() * 2 * PI, r = Math.sqrt(Math.random()) * .97; xs[i] = r * Math.cos(a); ys[i] = r * Math.sin(a); }
+  function setMode(m) {
+    const key = m.join(",");
+    if (key === next.slice(0, 3).join(",")) return;
+    prev = next.slice(); next = [m[0], m[1], m[2], rot]; blend = 0;
+  }
+  function chooseMode(now) {
+    const since = now - modeAt;
+    if (state === "listening") { if (next[0] !== "ring" || next[2] !== 0) { setMode(["ring", 4, 0]); modeAt = now; } return; }
+    if (state === "thinking") { if (since > 1500 || next[0] === "ring" || next[0] === "hex") { cycle++; rot = (rot + .35) % (2 * PI); setMode(THINK[cycle % THINK.length]); modeAt = now; } return; }
+    if (state === "speaking") { if (since > 2800 || next[0] !== "hex") { cycle++; rot = (rot + .5) % (2 * PI); setMode(SPEAK[cycle % SPEAK.length]); modeAt = now; } return; }
+    if (state === "standby") return;
+    if (since > 14000 || next[0] === "hex" || (next[0] === "ring" && next[2] === 0) || THINK.some(t => t[1] === next[1] && t[2] === next[2])) {
+      cycle++; rot = (rot + .6) % (2 * PI); setMode(IDLE[cycle % IDLE.length]); modeAt = now;
+    }
+  }
+  function drive(now) {
+    const t = now / 1000;
+    switch (state) {
+      case "listening": return .55;
+      case "thinking": return .85;
+      case "speaking": return .35 + .65 * Math.abs(Math.sin(t * 6.3) * Math.sin(t * 2.1 + 1.3)) + (Math.random() < .03 ? .6 : 0);
+      case "standby": return 0;
+      case "starting": return .8;
+      default: return .3;
+    }
+  }
+  function step(now, quiet) {
+    const amp = quiet ? 0 : drive(now) + kick, h = .012;
+    let still = 0;
+    for (let i = 0; i < n; i++) {
+      let x = xs[i], y = ys[i];
+      const f = F(x, y);
+      if (amp === 0 && !quiet) { if (Math.abs(f) < .14) still++; continue; }
+      const gx = (F(x + h, y) - f) / h, gy = (F(x, y + h) - f) / h, g2 = gx * gx + gy * gy + 1e-3;
+      let dx = -f * gx / g2 * .09, dy = -f * gy / g2 * .09;            // slide toward the nearest still line
+      const lim = .03; dx = Math.max(-lim, Math.min(lim, dx)); dy = Math.max(-lim, Math.min(lim, dy));
+      const shake = amp * (Math.abs(f) * .05 + .028) + .004;                // and get thrown about where the plate moves
+      x += dx + (Math.random() - .5) * shake; y += dy + (Math.random() - .5) * shake;
+      const r2 = x * x + y * y;
+      if (r2 > .95) { const k = .97 / Math.sqrt(r2) * (1 - Math.random() * .03); x *= k; y *= k; }
+      xs[i] = x; ys[i] = y;
+      if (Math.abs(f) < .14) still++;
+    }
+    settled = still / n;
+  }
+  function draw() {
+    const W = canvas.width, c = W / 2, R = W / 2 - 3 * dpr, Rg = R * .985;
+    ctx.clearRect(0, 0, W, W);
+    ctx.beginPath(); ctx.arc(c, c, R, 0, 2 * PI); ctx.fillStyle = colours.plate; ctx.fill();
+    ctx.lineWidth = dpr; ctx.strokeStyle = colours.rule; ctx.stroke();
+    ctx.beginPath();                                                   // a scale around the rim, as on a laboratory plate
+    for (let k = 0; k < 72; k++) {
+      const a = k / 72 * 2 * PI, l = k % 6 === 0 ? 9 : 4;
+      ctx.moveTo(c + Math.cos(a) * (R - 1), c + Math.sin(a) * (R - 1));
+      ctx.lineTo(c + Math.cos(a) * (R - l * dpr), c + Math.sin(a) * (R - l * dpr));
+    }
+    ctx.strokeStyle = colours.faint; ctx.globalAlpha = .55; ctx.stroke(); ctx.globalAlpha = 1;
+    const g = Math.max(1.2, 1.5 * dpr), half = g / 2;
+    ctx.fillStyle = colours.grain;
+    ctx.globalAlpha = state === "standby" ? .45 : .85;
+    const accent = alertGlow > 0 ? Math.floor(n * .18 * alertGlow) : 0;
+    for (let i = accent; i < n; i++) ctx.fillRect(c + xs[i] * Rg - half, c + ys[i] * Rg - half, g, g);
+    if (accent) { ctx.fillStyle = colours.signal; for (let i = 0; i < accent; i++) ctx.fillRect(c + xs[i] * Rg - half, c + ys[i] * Rg - half, g * 1.3, g * 1.3); }
+    ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(c, c, 6 * dpr, 0, 2 * PI);                // the bolt that holds the plate to its driver
+    ctx.fillStyle = colours.paper; ctx.fill(); ctx.strokeStyle = colours.ink; ctx.lineWidth = 1.2 * dpr; ctx.stroke();
+    ctx.beginPath(); ctx.arc(c, c, 1.6 * dpr, 0, 2 * PI); ctx.fillStyle = colours.grain; ctx.fill();
+  }
+  function caption() {
+    const [kind, a, b] = next;
+    const hz = Math.round(state === "standby" ? 0 : 38 * (kind === "hex" ? a * 1.6 : kind === "ring" ? a * a + b * b + 3 : a * a + b * b) + 60);
+    const mode = kind === "ring" ? "circular mode " + a + (b ? "\u00B7" + b : "") : kind === "hex" ? "hexagonal mode " + a : "mode (" + a + ", " + b + ")";
+    $("figread").textContent = (state === "standby" ? "driver off" : mode + " \u00B7 " + hz + " Hz") + " \u00B7 " + Math.round(settled * 100) + "% at rest";
+  }
+  function frame(now) {
+    if (!running) return;
+    const dt = Math.min(64, now - (last || now)); last = now;
+    chooseMode(now);
+    if (blend < 1) blend = Math.min(1, blend + dt / (state === "thinking" ? 500 : 1100));
+    kick = Math.max(0, kick - dt / 900); alertGlow = Math.max(0, alertGlow - dt / 4000);
+    const resting = state === "standby" && kick === 0 && alertGlow === 0 && blend >= 1;
+    if (!resting || frameNo % 30 === 0) { step(now, false); draw(); }      // a plate at rest needs no redrawing
+    if (++frameNo % 20 === 0) caption();
+    requestAnimationFrame(frame);
+  }
+  function still() {                                                    // reduced motion: draw the settled figure once
+    if (!xs) return;
+    blend = 1; for (let k = 0; k < 90; k++) step(0, true);
+    for (let i = 0; i < n; i++) { const f = F(xs[i], ys[i]); if (Math.abs(f) > .3) scatter(i); }
+    for (let k = 0; k < 80; k++) step(0, true);
+    for (let i = 0; i < n; i++) { xs[i] += (Math.random() + Math.random() - 1) * .012; ys[i] += (Math.random() + Math.random() - 1) * .012; }
+    let s = 0; for (let i = 0; i < n; i++) if (Math.abs(F(xs[i], ys[i])) < .14) s++; settled = s / n;
+    draw(); caption();
+  }
+  function animate() { return !isCalm() && !prefs.still && !document.hidden; }
+  function start() {
+    readColours(); resize();
+    if (animate()) { if (!running) { running = true; last = 0; requestAnimationFrame(frame); } }
+    else { running = false; if (!document.hidden) { chooseMode(performance.now()); still(); } }
+  }
+  function setState(s) {
+    if (s === state) return;
+    const was = state; state = s; modeAt = 0;
+    if (was === "standby" || s === "listening") kick = Math.max(kick, .6);
+    setTimeout(() => { readColours(); if (!running) start(); }, 650);    // after the colour transition
+  }
+  function tap(strength, alert) { kick = Math.min(1.4, kick + strength); if (alert) alertGlow = 1; if (!running && !document.hidden) start(); }
+  if (window.ResizeObserver) new ResizeObserver(() => { resize(); if (!running) start(); }).observe(canvas);
+  else addEventListener("resize", () => { resize(); if (!running) start(); });
+  document.addEventListener("visibilitychange", start);
+  if (motionQuery.addEventListener) motionQuery.addEventListener("change", start);
+  return { start, setState, tap, readColours, get temper() { return state; } };
+})();
+
+// a word for NEO's present temper, read from what has been happening rather than claimed
+function temperament(s) {
+  const now = Date.now(), lately = recentAt.filter(t => now - t < 90000).length, alerts = recent.slice(-12).filter(e => e.kind === "alert").length;
+  if (s === "standby") return "at rest";
+  if (s === "starting") return "settling";
+  if (alerts) return "uneasy \u00B7 something needs you";
+  if (s === "thinking") return "searching";
+  if (s === "listening") return "attentive";
+  if (s === "speaking") return "voicing";
+  if (lately >= 6) return "engaged";
+  return lately ? "warm" : "calm";
+}
+
+function mmss(seconds) {
+  seconds = Math.max(0, Math.round(seconds));
+  const h = Math.floor(seconds / 3600), m = Math.floor(seconds % 3600 / 60), s = seconds % 60, two = n => String(n).padStart(2, "0");
+  return h ? h + ":" + two(m) + ":" + two(s) : two(m) + ":" + two(s);
+}
+const shown = {};
+function countTo(node, key, target, suffix) {
+  const from = shown[key] == null ? 0 : shown[key];
+  shown[key] = target;
+  if (isCalm() || from === target) { node.textContent = Math.round(target) + suffix; return; }
+  const start = performance.now();
+  (function step(now) {
+    const k = Math.min(1, (now - start) / 700), e = 1 - Math.pow(1 - k, 3);
+    node.textContent = Math.round(from + (target - from) * e) + suffix;
+    if (k < 1) requestAnimationFrame(step);
+  })(start);
+}
+
+function gauge(key, label, percent, number, more, level) {
+  level = level || (percent >= 92 ? "crit" : percent >= 80 ? "warn" : "ok");
+  const p = Math.max(0, Math.min(100, percent));
+  const box = el("div", "gauge"); box.dataset.level = level;
+  box.setAttribute("role", "meter"); box.setAttribute("aria-label", label); box.setAttribute("aria-valuemin", "0"); box.setAttribute("aria-valuemax", "100");
+  box.setAttribute("aria-valuenow", String(Math.round(p)));
+  box.innerHTML = '<svg viewBox="0 0 36 36" aria-hidden="true"><path class="ticks" pathLength="100" d="M2 26 A16 16 0 0 1 34 26"/>' +
+    '<path class="track" d="M5 26 A13 13 0 0 1 31 26"/><path class="arc" pathLength="100" d="M5 26 A13 13 0 0 1 31 26" stroke-dasharray="' + p.toFixed(1) + ' 100"/>' +
+    '<line class="needle" x1="18" y1="26" x2="18" y2="12" transform="rotate(' + (-90 + 1.8 * p).toFixed(1) + ' 18 26)"/><circle class="hub" cx="18" cy="26" r="1.7"/></svg>';   // fixed markup, numbers only
+  const words = el("div"), num = el("div", "num");
+  if (typeof number === "number") countTo(num, key, number, "%"); else num.textContent = number;
+  words.append(num, el("div", "what", label));
+  if (more) words.append(el("div", "more", more));
+  box.append(words);
+  return box;
+}
+
+function renderStatus(s) {
+  const box = $("gauges"); box.replaceChildren();
+  if (!s) { box.append(el("p", "empty", "Waiting for a first reading.")); return; }
+  if (s.cpu_percent != null) box.append(gauge("cpu", "Processor", s.cpu_percent, Math.round(s.cpu_percent)));
+  if (s.memory_percent != null) box.append(gauge("mem", "Memory", s.memory_percent, Math.round(s.memory_percent),
+      s.memory_used_gb.toFixed(1) + " of " + s.memory_total_gb.toFixed(1) + " GB"));
+  if (s.gpu_total_mb) {
+    const used = 100 * s.gpu_used_mb / s.gpu_total_mb;
+    box.append(gauge("gpu", "Graphics memory", used, Math.round(used),
+        (s.gpu_used_mb / 1024).toFixed(1) + " of " + (s.gpu_total_mb / 1024).toFixed(1) + " GB, " + s.gpu_temp_c + " \u00B0C", used >= 98 ? "warn" : "ok"));
+  }
+  if (s.battery_percent != null) {
+    const level = s.plugged_in ? "ok" : s.battery_percent <= 10 ? "crit" : s.battery_percent <= 20 ? "warn" : "ok";
+    box.append(gauge("bat", "Battery", s.battery_percent, s.battery_percent, s.plugged_in ? "Plugged in" : "On battery", level));
+  }
+  if (s.disk_percent != null) box.append(gauge("disk", "System drive", s.disk_percent, Math.round(s.disk_percent), Math.round(s.disk_free_gb) + " GB free"));
+  const up = !!s.ollama_up;
+  $("braindot").className = "dot" + (up ? " up" : "");
+  $("braintext").textContent = s.model_loaded ? "Language model ready (" + s.model_loaded + ")" : up ? "Language model reachable, not loaded" : "Language model not running";
+}
+
+function renderTimers() {
+  const box = $("timers"); box.replaceChildren();
+  if (!timers.length) { box.append(el("p", "empty", "No timers. Say: set a timer for five minutes.")); return; }
+  const passed = (Date.now() - timersAt) / 1000;
+  for (const t of timers) { const row = el("div", "row"); row.append(el("span", "name", t.label), el("span", "when", mmss(t.seconds_left - passed))); box.append(row); }
+}
+function renderAttention(info, log) {
+  const box = $("attention"); box.replaceChildren();
+  for (const issue of (info.status && info.status.issues) || []) box.append(el("p", "issue", issue.charAt(0).toUpperCase() + issue.slice(1) + "."));
+  for (const a of log.filter(e => e.kind === "alert").slice(-2)) box.append(el("p", "issue", a.text));
+  if (!box.children.length) box.append(el("p", "empty", "Nothing needs you right now."));
+}
+function renderJobs(jobs) {
+  const box = $("jobs"); box.replaceChildren();
+  const counts = jobs && jobs.summary ? Object.entries(jobs.summary) : [];
+  if (!counts.length) { box.append(el("p", "empty", "None logged. Say: I applied to Google for software engineer.")); return; }
+  const tally = el("p", "tally");
+  for (const [status, n] of counts) { const s = el("span"); s.append(el("b", null, String(n)), status); tally.append(s); }
+  box.append(tally);
+  if (jobs.follow_ups && jobs.follow_ups.length) box.append(el("p", "followup", "Time to follow up with " + jobs.follow_ups.join(", ") + "."));
+}
+
+// ---- insight notes: privacy ledger, proof, switches, away mode, corrections ----------------------------------------------
+async function api(name, body) {
+  const opts = { headers: { "X-NEO-Token": TOKEN } };
+  if (body) { opts.method = "POST"; opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+  const r = await fetch("/api/" + name, opts);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || ("error " + r.status));
+  return body ? data : data.data;
+}
+function unavailable(id) { const b = $(id); b.replaceChildren(el("p", "empty", "Shown when NEO runs with its control centre (python -m neo.voice_cli --hud).")); }
+
+// The last camera picture: proof of what NEO saw. Kept in NEO's memory for two minutes, never saved; others' faces are blurred.
+let cameraId = "", cameraBusy = false, cameraExpiry = 0;
+function clearCamera() {
+  clearTimeout(cameraExpiry);
+  $("camera-card").hidden = true; $("camera-img").removeAttribute("src");
+  $("camera-note").textContent = ""; cameraId = "";
+}
+async function refreshCamera() {
+  if (cameraBusy || document.hidden) return;
+  cameraBusy = true;
+  const started = performance.now();
+  try {
+    const d = await api("camera?seen=" + encodeURIComponent(cameraId));
+    const remaining = d && d.remaining_ms - (performance.now() - started);
+    if (document.hidden || !d || !d.id || !(remaining > 0)) { clearCamera(); return; }
+    if (d.id !== cameraId) {
+      if (!String(d.image).startsWith("data:image/jpeg;base64,")) { clearCamera(); return; }
+      $("camera-img").src = d.image; cameraId = d.id;
+    }
+    $("camera-card").hidden = false;
+    $("camera-note").textContent = `${d.source} · ${Math.round(d.age_s)} s ago · temporary preview. ${d.note}`;
+    clearTimeout(cameraExpiry); cameraExpiry = setTimeout(clearCamera, remaining);
+  } catch { clearCamera(); } finally { cameraBusy = false; }
+}
+document.addEventListener("visibilitychange", () => document.hidden ? clearCamera() : refreshCamera());
+window.addEventListener("pagehide", clearCamera);
+setInterval(refreshCamera, 2000);
+
+function renderInsights(d) {
+  const badges = $("badges"); badges.replaceChildren();
+  badges.append(el("span", "badge" + (d.encrypted ? " on" : " warn"), d.encrypted ? "Memory encrypted" : "Memory not encrypted"));
+  if (d.dry_run) badges.append(el("span", "badge warn", "Dry run"));
+  if (d.away && d.away.active) badges.append(el("span", "badge on", "Away mode"));
+
+  const L = $("ledger"); L.replaceChildren();
+  if (d.ledger) {
+    const big = el("div", "big"), out = el("b", d.ledger.outside ? "" : "zero", String(d.ledger.outside));
+    big.append(out, el("span", null, d.ledger.outside === 1 ? "connection went out today" : "connections went out today"));
+    const loc = el("div", "big"); loc.append(el("b", null, String(d.ledger.local)), el("span", null, "stayed on this laptop (local model)"));
+    L.append(big, loc);
+    if (d.ledger.hosts.length) {
+      const list = el("ul", "hosts"), most = Math.max(...d.ledger.hosts.map(h => h[1]));
+      for (const [host, n] of d.ledger.hosts) {
+        const li = el("li"); li.append(el("span", null, host), el("span", "note", "\u00D7" + n));
+        const meter = el("span", "meter"), fill = el("i"); fill.style.width = Math.max(6, 100 * n / most) + "%"; meter.append(fill); li.append(meter); list.append(li);
+      }
+      L.append(list);
+    } else L.append(el("p", "note", "Nothing left this laptop today."));
+    if (d.ledger.blocked) L.append(el("p", "issue", d.ledger.blocked + " blocked by offline mode."));
+  } else unavailable("ledger");
+
+  const P = $("proof"); P.replaceChildren();
+  if (d.proof) {
+    const v = d.proof.verified, verdict = el("span", "verdict " + (v === true ? "yes" : v === false ? "no" : "maybe"),
+      v === true ? "\u2713 Confirmed on the machine" : v === false ? "\u2717 Not confirmed" : "\u2022 Ran, not checked");
+    P.append(el("p", "note", d.proof.tool.replace(/_/g, " ") + " at " + d.proof.at), verdict);
+    if (d.proof.evidence) P.append(el("p", "note", d.proof.evidence));
+  } else P.append(el("p", "empty", "Nothing done yet this session. After any action, NEO shows here whether it checked the result."));
+
+  const S = $("switches"); S.replaceChildren();
+  if (d.signals) {
+    S.append(switchButton("The window in front", "Its program and title, each time you speak. Kept in the day journal.", d.signals.window,
+      on => api("signal", { name: "window", on }).then(() => toast(on ? "NEO will notice the window in front." : "Stopped noticing the window."), e => toast(e.message, true))));
+    S.append(switchButton("Files you change", "Names only, in Desktop, Documents and Downloads, read when you ask.", d.signals.files,
+      on => api("signal", { name: "files", on }).then(() => toast(on ? "NEO will notice files you change." : "Stopped noticing files."), e => toast(e.message, true))));
+  } else unavailable("switches");
+
+  const A = $("away"); A.replaceChildren();
+  if (d.away) {
+    A.append(switchButton("Watch the laptop while I'm away", d.away.active ? "On since " + d.away.since + (d.away.watch ? ", watching " + d.away.watch : "") + ". " + d.away.noted + " noted so far." : "Battery, downloads, apps, network and busy programs. Only looks.",
+      d.away.active, on => api("away", { on }).then(r => { toast(on ? "Away mode on." : "Away mode off."); if (r.summary) showSummary(r.summary); refreshInsights(); }, e => toast(e.message, true))));
+    if (!d.away.active && d.away.last.length) { const pre = el("p", "summary", d.away.last.join("\n")); A.append(pre); }
+  } else unavailable("away");
+
+  const C = $("corrections"); C.replaceChildren();
+  if (d.corrections) {
+    if (!d.corrections.length) C.append(el("p", "empty", "None yet. When NEO mishears you, say: no, I said, and the right words."));
+    for (const c of d.corrections) {
+      const row = el("div", "corr");
+      row.append(el("span", null, "\u201C" + c.heard + "\u201D \u2192 \u201C" + c.meant + "\u201D"),
+                 el("small", null, (c.status === "accepted" ? "applied" : c.status === "declined" ? "you said no" : "not applied yet") + ", corrected " + c.count + "\u00D7"));
+      const acts = el("span", "acts");
+      if (c.status !== "accepted") { const ok = el("button", "btn mini", "Apply"); ok.type = "button"; ok.setAttribute("aria-label", "Apply correction " + c.heard);
+        ok.onclick = () => api("correction", { n: c.n, action: "accept" }).then(() => { toast("Applied."); refreshInsights(); }, e => toast(e.message, true)); acts.append(ok); }
+      const no = el("button", "btn mini", "Forget"); no.type = "button"; no.setAttribute("aria-label", "Forget correction " + c.heard);
+      no.onclick = () => api("correction", { n: c.n, action: "forget" }).then(() => { toast("Forgotten."); refreshInsights(); }, e => toast(e.message, true)); acts.append(no);
+      row.append(acts); C.append(row);
+    }
+  } else unavailable("corrections");
+}
+function showSummary(text) { addLog({ who: "neo", kind: "chat", text, time: "", id: 0 }); }
+async function refreshInsights() {
+  if (!insightsOk || document.hidden) return;
+  try { renderInsights(await api("insights")); }
+  catch (e) { if (/not available|not found/.test(e.message)) { insightsOk = false; ["ledger", "switches", "away", "corrections"].forEach(unavailable); } }
+}
+
+// ---- conversation and captions ---------------------------------------------------------------------------------------------
+const recent = [], recentAt = [];
+let captionTimer = 0;
+function addLog(entry) {
+  recent.push(entry); if (recent.length > 60) recent.shift();
+  recentAt.push(Date.now()); if (recentAt.length > 60) recentAt.shift();
+  const log = $("log"), nearEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
+  const line = el("div", "line fresh " + entry.who + (entry.kind !== "chat" ? " " + entry.kind : ""));
+  line.title = entry.time;
+  line.append(el("div", "who", entry.who === "you" ? "you" : "NEO"), el("div", "said", entry.text), el("div", "at", entry.time || ""));
+  log.append(line);
+  while (log.children.length > 120) log.firstChild.remove();
+  if (nearEnd) log.scrollTop = log.scrollHeight;
+  Plate.tap(entry.kind === "alert" ? .9 : entry.who === "you" ? .35 : .2, entry.kind === "alert");
+  if (entry.who !== "you" && entry.kind !== "ignored" && prefs.captions) {
+    const cap = $("caption"); cap.textContent = entry.text.split("\n").slice(0, 3).join(" "); cap.classList.add("show");
+    clearTimeout(captionTimer); captionTimer = setTimeout(() => cap.classList.remove("show"), 9000);
+  }
+}
+
+function render(s) {
+  document.body.dataset.state = s.state;
+  Plate.setState(s.state);
+  const [word, hint] = HINTS[s.state] || HINTS.idle;
+  if (s.state !== lastState) { const w = $("stateword"); w.classList.remove("swap"); void w.offsetWidth; w.classList.add("swap"); lastState = s.state; }
+  $("stateword").textContent = word; $("statehint").textContent = longHint(s.state, s.state_seconds) || hint; $("statechip").textContent = word;
+  $("killswitch").textContent = s.state === "standby" ? "Resume" : "Stand down";
+  const stopChip = document.querySelector("#dockstop b"); if (stopChip) stopChip.textContent = s.state === "standby" ? "Resume" : "Stand down";
+  stateSince = Date.now() - (s.state_seconds || 0) * 1000;
+  const fresh = s.log.length > 0;
+  for (const e of s.log) { addLog(e); after = Math.max(after, e.id); }
+  if (fresh) { renderReplies(); renderActivity(); }
+  $("figtemper").textContent = temperament(s.state);
+  const info = s.info || {};
+  if ("status" in info) renderStatus(info.status);
+  if ("timers" in info) { timers = info.timers; timersAt = Date.now(); renderTimers(); }
+  if ("applications" in info || !$("jobs").children.length) renderJobs(info.applications);
+  if (info.memory) $("memory").textContent = info.memory.facts + " fact" + (info.memory.facts === 1 ? "" : "s") + " and " +
+      info.memory.notes + " note" + (info.memory.notes === 1 ? "" : "s") + " saved on this laptop.";
+  renderAttention(info, recent);
+  if (s.state !== activityState) { activityState = s.state; renderActivity(); }
+  uptime = s.uptime_seconds; uptimeAt = Date.now();
+}
+function setOffline(offline) { document.body.classList.toggle("offline", offline); }
+async function poll() {
+  try {
+    const r = await fetch("/state?after=" + after, { headers: { "X-NEO-Token": TOKEN } });
+    if (!r.ok) throw new Error("state " + r.status);
+    render(await r.json()); setOffline(false);
+  } catch (e) { setOffline(true); }
+  setTimeout(poll, document.hidden ? 2500 : 700);           // a hidden tab still counts as present, at a slower pace
+}
+
+// ---- latency feedback: how long NEO has been in its present state -----------------------------------------------------------
+// Pauses in a conversation are read as meaning something after a fraction of a second, so a long wait is named, not left silent.
+let stateSince = Date.now(), activityState = "", controlOk = true, tasks = [], tasksAt = Date.now(), approvals = [], shownAsks = "";
+const APPROVAL_TIMEOUT_S = 120, FINISHED = /^(done|failed|cancelled)$/;
+function shortTime(secs) { return secs < 60 ? Math.floor(secs) + " s" : mmss(secs); }
+function longHint(state, secs) {
+  if (state === "thinking" && secs >= 8) return "Still working. Longer jobs show under \u201cWhat NEO is doing\u201d.";
+  if (state === "thinking" && secs >= 2.5) return "Working on it. This one takes a little longer.";
+  return "";
+}
+function renderElapsed() {
+  const s = document.body.dataset.state, secs = (Date.now() - stateSince) / 1000;
+  $("elapsed").textContent = (s === "thinking" || s === "listening") && secs >= 1 ? shortTime(secs) : "";
+}
+
+// ---- what NEO is doing: the present at the top, then what just happened ----------------------------------------------------
+function clockOf(epochSec) { return new Date(epochSec * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
+function renderActivity() {
+  const box = $("activity"); box.replaceChildren();
+  const st = document.body.dataset.state, word = (HINTS[st] || HINTS.idle)[0], items = [];
+  const live = tasks.filter(t => !FINISHED.test(t.status)), passed = (Date.now() - tasksAt) / 1000;
+  for (const a of approvals) items.push({ cls: "wait", what: "Waiting for you: " + a.question, meta: a.strict ? "needs \u201cI confirm\u201d" : "approve or deny" });
+  for (const t of live) items.push({ cls: "now", what: t.goal, meta: t.status + (t.agent ? " \u00B7 " + t.agent : "") + " \u00B7 " + shortTime(t.seconds + passed) });
+  if (!live.length && !approvals.length) {
+    const busy = st === "thinking" || st === "listening" || st === "speaking";
+    items.push({ cls: busy ? "now" : "", what: busy ? word : st === "standby" ? "Standing by, nothing runs" : st === "starting" ? "Starting up" : "Ready, nothing running",
+                 meta: busy ? "now \u00B7 " + shortTime((Date.now() - stateSince) / 1000) : "now" });
+  }
+  const past = [];
+  for (const t of tasks.filter(t => FINISHED.test(t.status)).slice(0, 8))
+    past.push({ at: t.started + t.seconds, cls: t.status === "done" ? "ok" : t.status === "failed" ? "bad" : "", what: t.goal,
+                meta: clockOf(t.started) + " \u00B7 " + t.status + " in " + shortTime(t.seconds) + (t.error ? " \u00B7 " + t.error : "") });
+  recent.forEach((e, i) => {
+    if (e.kind === "ignored" || (e.who !== "you" && e.kind === "chat")) return;
+    const what = e.who === "you" ? "You asked: " + e.text : e.text.split("\n")[0];
+    past.push({ at: recentAt[i] / 1000 + i * 1e-4, cls: e.kind === "alert" ? "bad" : e.kind === "action" ? "ok" : "", what, meta: (e.time || "").slice(0, 5) + (e.kind === "alert" ? " \u00B7 alert" : e.kind === "action" ? " \u00B7 action" : "") });
+  });
+  past.sort((a, b) => b.at - a.at);
+  for (const it of items.concat(past.slice(0, 7))) {
+    const li = el("li", it.cls); li.append(el("span", "what", it.what), el("span", "meta2", it.meta)); box.append(li);
+  }
+  if (!past.length) { const li = el("li"); li.append(el("span", "meta2", "Requests, actions and finished jobs appear here.")); box.append(li); }
+}
+
+// ---- answers NEO is waiting for (approval buttons, when the dashboard is open and hud_approvals is on) -----------------------
+function updateCountdowns() {
+  document.querySelectorAll("#confirm-list .ask").forEach(row => {
+    const left = Math.max(0, 1 - (Date.now() / 1000 - Number(row.dataset.created)) / APPROVAL_TIMEOUT_S), bar = row.querySelector(".left i");
+    if (bar) bar.style.transform = "scaleX(" + left.toFixed(3) + ")";
+  });
+}
+function renderConfirm() {
+  const box = $("confirm"), list = $("confirm-list");
+  document.body.classList.toggle("asking", approvals.length > 0);
+  document.title = approvals.length ? "(" + approvals.length + ") NEO \u2014 answer needed" : "NEO";
+  if (!approvals.length) { box.hidden = true; list.replaceChildren(); shownAsks = ""; return; }
+  box.hidden = false;
+  const key = approvals.map(a => a.id).join(",");
+  if (key === shownAsks) { updateCountdowns(); return; }              // never rebuild while someone is typing "I confirm"
+  const isNew = approvals.some(a => !shownAsks.split(",").includes(String(a.id)));
+  shownAsks = key; list.replaceChildren();
+  for (const a of approvals) {
+    const row = el("div", "ask"); row.dataset.created = a.created;
+    const q = el("div", "q", a.question);
+    q.append(el("small", null, a.strict ? "High-risk. Type exactly: I confirm" : "No answer within two minutes counts as no."));
+    const acts = el("div", "acts"), err = el("p", "err"); err.hidden = true;
+    let phrase = null;
+    if (a.strict) { phrase = el("input"); phrase.type = "text"; phrase.placeholder = "I confirm"; phrase.setAttribute("aria-label", "Type I confirm to approve: " + a.question); acts.append(phrase); }
+    const decide = d => api("approve", { id: a.id, decision: d, phrase: phrase ? phrase.value : "" })
+      .then(() => { toast(d === "approve" ? "Approved." : "Denied."); refreshControl(); }, e => { err.textContent = e.message; err.hidden = false; });
+    const yes = el("button", "btn mini yes", a.strict ? "Confirm" : "Approve"), no = el("button", "btn mini no", "Deny");
+    yes.type = no.type = "button"; yes.onclick = () => decide("approve"); no.onclick = () => decide("deny");
+    if (phrase) phrase.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); decide("approve"); } });
+    acts.append(yes, no);
+    const left = el("div", "left"); left.setAttribute("aria-hidden", "true"); left.append(el("i"));
+    row.append(q, acts, left, err); list.append(row);
+  }
+  updateCountdowns();
+  if (isNew) { Plate.tap(.6, true); if (document.body.dataset.tab !== "talk" && window.innerWidth <= 760) toast("NEO is waiting for your answer on the Talk tab.", true); }
+}
+async function refreshControl() {
+  if (!controlOk || document.hidden) return;
+  try {
+    const [tl, ap] = await Promise.all([api("timeline"), api("approvals")]);
+    tasks = Array.isArray(tl) ? tl : []; tasksAt = Date.now(); approvals = (ap && ap.pending) || [];
+  } catch (e) { if (/not available|not found/.test(e.message)) { controlOk = false; tasks = []; approvals = []; } }
+  renderConfirm(); renderActivity();
+}
+
+// ---- quick replies, when NEO's last line asks a yes-or-no question ---------------------------------------------------------
+const YES_NO = /\b(shall I|should I|do you want|want me to|would you like|is that right|yes or no)\b/i;
+function renderReplies() {
+  const box = $("replies"), last = recent.filter(e => e.kind !== "ignored").slice(-1)[0];
+  const on = !!last && last.who !== "you" && last.kind === "chat" && /\?\s*$/.test(last.text) && YES_NO.test(last.text);
+  box.querySelectorAll("button").forEach(b => b.remove());
+  box.hidden = !on;
+  if (!on) return;
+  for (const [label, cmd] of [["Yes", "yes"], ["No", "no"]]) {
+    const b = el("button", "reply", label); b.type = "button"; b.title = "Says: " + cmd;
+    b.onclick = () => { send(cmd); box.hidden = true; }; box.append(b);
+  }
+}
+
+// ---- briefing: fetched headlines and mail waiting to be read out (nothing is fetched to fill this) -------------------------
+function ago(s) { s = Math.max(0, s | 0); return s < 90 ? "just now" : s < 5400 ? Math.round(s / 60) + " min ago" : s < 129600 ? Math.round(s / 3600) + " h ago" : Math.round(s / 86400) + " d ago"; }
+function sendChip(label, cmd) {
+  const b = el("button", "btn mini", label); b.type = "button"; b.title = "Says: " + cmd;
+  b.onclick = () => { send(cmd); toast("Sent: " + cmd); }; return b;
+}
+function renderBriefing(d) {
+  const box = $("briefing"); box.replaceChildren();
+  d = d || {};
+  const mail = d.mail || [], news = d.news || [], updates = (d.updates || []).filter(u => !/email/i.test(u)), counts = d.counts || {};
+  if (mail.length) {
+    box.append(el("h3", null, "Mail \u00B7 new, most urgent first"));
+    const ul = el("ul");
+    for (const m of mail.slice(0, 4)) {
+      const li = el("li", m.priority === "high" ? "high" : "");
+      li.append(el("span", "t", m.text.replace(/\s*Say: check my email.*$/i, "")), el("small", null, m.priority === "high" ? "flagged by urgent words" : "new"));
+      ul.append(li);
+    }
+    box.append(ul);
+  }
+  if (updates.length) {
+    box.append(el("h3", null, "Coming up"));
+    const ul = el("ul"); for (const u of updates.slice(0, 3)) { const li = el("li"); li.append(el("span", "t", u)); ul.append(li); } box.append(ul);
+  }
+  box.append(el("h3", null, "Headlines"));
+  if (news.length) {
+    const ul = el("ul");
+    for (const n of news.slice(0, 4)) { const li = el("li"); li.append(el("span", "t", n.text), el("small", null, (n.source || n.topic || "news") + " \u00B7 " + ago(n.age_s))); ul.append(li); }
+    box.append(ul);
+  } else box.append(el("p", "empty", "No headlines fetched yet."));
+  if (counts.reference) box.append(el("p", "note", counts.reference + " reference fact" + (counts.reference === 1 ? "" : "s") + " kept for questions about the world."));
+  const acts = el("div", "acts"); acts.style.cssText = "display:flex;gap:6px;flex-wrap:wrap";
+  acts.append(sendChip(news.length ? "Read me the news" : "Fetch the news", "give me summary of the news"), sendChip("Check my email", "check my email"));
+  box.append(acts);
+}
+async function refreshGlance() {
+  if (document.hidden) return;
+  try { renderBriefing(await api("glance")); } catch (e) { renderBriefing(null); }
+}
+
+// ---- sending commands, with a cmdHistory you can walk with the arrow keys ----------------------------------------------------
+const cmdHistory = JSON.parse(sessionStorage.getItem("neo-cmdHistory") || "[]");
+let histAt = cmdHistory.length;
+function remember(text) {
+  if (cmdHistory[cmdHistory.length - 1] !== text) cmdHistory.push(text);
+  while (cmdHistory.length > 40) cmdHistory.shift();
+  sessionStorage.setItem("neo-cmdHistory", JSON.stringify(cmdHistory)); histAt = cmdHistory.length;
+  fillRecent();
+}
+function fillRecent() {
+  const dl = $("recent-cmds"); dl.replaceChildren(); for (const h of [...new Set(cmdHistory)].slice(-12).reverse()) { const o = el("option"); o.value = h; dl.append(o); }
+}
+async function send(text) {
+  $("send").disabled = true;
+  try {
+    const r = await fetch("/command", { method: "POST", headers: { "X-NEO-Token": TOKEN, "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+    if (!r.ok) toast("NEO could not take that command.", true);
+    remember(text);
+  } catch (e) { setOffline(true); }
+  $("send").disabled = false;
+  setTimeout(refreshControl, 600);
+  setTimeout(refreshInsights, 1500);
+}
+$("cmd").addEventListener("submit", ev => { ev.preventDefault(); const text = $("text").value.trim(); if (text) { send(text); $("text").value = ""; } });
+$("text").addEventListener("keydown", ev => {
+  if (ev.key === "ArrowUp" && histAt > 0) { histAt--; $("text").value = cmdHistory[histAt]; ev.preventDefault(); }
+  else if (ev.key === "ArrowDown") { histAt = Math.min(cmdHistory.length, histAt + 1); $("text").value = cmdHistory[histAt] || ""; ev.preventDefault(); }
+});
+function standToggle() { send(document.body.dataset.state === "standby" ? "resume" : "stand down"); }
+$("killswitch").addEventListener("click", standToggle);
+
+// ---- suggestions ---------------------------------------------------------------------------------------------------------
+(function () {
+  const dock = $("dock");
+  ACTIONS.filter(a => a.dock).sort((a, b) => a.dock - b.dock).forEach(a => {
+    const b = el("button"); b.type = "button"; b.title = "Says: " + a.cmd;
+    const ico = el("span", null, a.ico); ico.setAttribute("aria-hidden", "true");
+    b.append(ico, document.createTextNode(a.label));
+    b.addEventListener("click", () => {
+      send(a.cmd); toast("Sent: " + a.cmd);
+      b.classList.add("sent"); setTimeout(() => b.classList.remove("sent"), 1500);   // the tap is seen at once, before NEO answers
+    });
+    dock.append(b);
+  });
+  const stop = el("button", "danger"); stop.type = "button"; stop.id = "dockstop";
+  stop.title = "Stops everything NEO is doing until you resume (Alt+S)";
+  const ico = el("span", null, "\u25A0"); ico.setAttribute("aria-hidden", "true");
+  stop.append(ico, el("b", null, "Stand down")); stop.querySelector("b").style.fontWeight = "600";
+  stop.addEventListener("click", standToggle);
+  dock.append(stop);
+})();
+
+// ---- the action palette (Ctrl+K) ---------------------------------------------------------------------------------------------
+let palItems = [], palAt = 0;
+function palRender() {
+  const q = $("pal-input").value.trim().toLowerCase(), list = $("pal-list");
+  palItems = ACTIONS.filter(a => !q || a.label.toLowerCase().includes(q) || a.cmd.includes(q));
+  if (q && !palItems.some(a => a.cmd === q)) palItems.push({ ico: "\u2192", label: "Send: " + $("pal-input").value.trim(), cmd: $("pal-input").value.trim() });
+  palAt = Math.min(palAt, Math.max(0, palItems.length - 1));
+  list.replaceChildren();
+  palItems.forEach((a, i) => {
+    const li = el("li"); li.id = "pal-" + i; li.setAttribute("role", "option"); li.setAttribute("aria-selected", i === palAt ? "true" : "false");
+    const ico = el("span", "ico", a.ico); ico.setAttribute("aria-hidden", "true");
+    li.append(ico, el("span", null, a.label), el("small", null, a.cmd.length > 34 ? a.cmd.slice(0, 32) + "\u2026" : a.cmd));
+    li.addEventListener("click", () => palRun(i)); list.append(li);
+  });
+  $("pal-input").setAttribute("aria-activedescendant", palItems.length ? "pal-" + palAt : "");
+  const sel = $("pal-" + palAt); if (sel) sel.scrollIntoView({ block: "nearest" });
+}
+function palRun(i) { const a = palItems[i]; if (!a) return; $("palette").close(); send(a.cmd); toast("Sent: " + a.cmd); }
+function openPalette() { $("pal-input").value = ""; palAt = 0; palRender(); $("palette").showModal(); $("pal-input").focus(); }
+$("pal-input").addEventListener("input", () => { palAt = 0; palRender(); });
+$("pal-input").addEventListener("keydown", ev => {
+  if (ev.key === "ArrowDown") { palAt = Math.min(palItems.length - 1, palAt + 1); palRender(); ev.preventDefault(); }
+  else if (ev.key === "ArrowUp") { palAt = Math.max(0, palAt - 1); palRender(); ev.preventDefault(); }
+  else if (ev.key === "Enter") { palRun(palAt); ev.preventDefault(); }
+});
+$("palbtn").addEventListener("click", openPalette);
+$("orb").addEventListener("click", openPalette);
+
+// ---- comfort panel --------------------------------------------------------------------------------------------------------
+function buildComfort() {
+  const body = $("comfort-body"); body.replaceChildren();
+  const size = el("div", "opt"); size.append(el("b", null, "Text size"), el("small", null, "Everything on the page grows, not just the words."));
+  const seg = el("div", "seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Text size");
+  for (const [z, label] of [[1, "A"], [1.15, "A+"], [1.3, "A++"], [1.5, "A+++"]]) {
+    const b = el("button", null, label); b.type = "button"; b.setAttribute("aria-pressed", prefs.zoom === z ? "true" : "false");
+    b.setAttribute("aria-label", Math.round(z * 100) + " percent");
+    b.onclick = () => { prefs.zoom = z; applyPrefs(); buildComfort(); };
+    seg.append(b);
+  }
+  size.append(seg); body.append(size);
+  const vrow = el("div", "opt");
+  vrow.append(el("b", null, "NEO's voice"), el("small", null, "100% local voice (takes effect on next start)."));
+  const vsel = el("select"); vsel.setAttribute("aria-label", "Choose NEO's voice");
+  vsel.append(el("option", null, "Loading voices..."));
+  vrow.append(vsel); body.append(vrow);
+  api("voices").then(v => {
+    vsel.replaceChildren();
+    for (const o of (v.options || [])) {
+      const opt = el("option", null, o.label); opt.value = o.key;
+      if (o.voice_id === v.current || o.key === v.current) opt.selected = true;
+      vsel.append(opt);
+    }
+    vsel.onchange = () => api("voice_set", { key: vsel.value }).then(r => toast("Voice saved: " + (r.voice || vsel.value)), e => toast(e.message, true));
+  }).catch(() => { vsel.replaceChildren(el("option", null, "Run with --hud")); vsel.disabled = true; });
+  const opts = [
+    ["daylight", "Paper", "Ink on paper, for a bright room."],
+    ["hc", "High contrast", "Black background, white text, thicker rules."],
+    ["captions", "Large captions", "Show what NEO says in big letters at the bottom, for noisy rooms or when the sound is off."],
+    ["calm", "Reduce motion", "Stop sliding and fading, and draw the plate once instead of shaking it."],
+    ["still", "Still plate", "The sand stays where it lies. Saves battery too."],
+    ["readable", "Easier reading", "A wider font with more space between words and lines."],
+    ["big", "Larger buttons", "Bigger targets for touch screens or a shaky hand."]
+  ];
+  for (const [key, label, detail] of opts) {
+    const row = el("div", "opt");
+    row.append(el("b", null, label), el("small", null, detail),
+      switchButton(label, "", prefs[key], on => { prefs[key] = on; applyPrefs(); window.restartBackground(); }));
+    row.querySelector(".switch .lbl").classList.add("sr");
+    body.append(row);
+  }
+  body.append(el("p", "note", "Saved on this computer only. Your system's reduce-motion and contrast settings are respected too."));
+}
+window.restartBackground = () => { Plate.readColours(); Plate.start(); };
+function openComfort() { buildComfort(); $("comfort").showModal(); const first = $("comfort-body").querySelector("button"); if (first) first.focus(); }
+$("comfortbtn").addEventListener("click", openComfort);
+document.querySelectorAll("dialog [data-close]").forEach(b => b.addEventListener("click", () => b.closest("dialog").close()));
+document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", ev => { if (ev.target === d) d.close(); }));
+
+// ---- phone tabs -------------------------------------------------------------------------------------------------------------
+document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => {
+  if (b.dataset.tab === "comfort") { openComfort(); return; }
+  document.body.dataset.tab = b.dataset.tab;
+  document.querySelectorAll("#tabs button").forEach(x => x.setAttribute("aria-selected", x === b ? "true" : "false"));
+  window.scrollTo({ top: 0, behavior: isCalm() ? "auto" : "smooth" });
+  Plate.start();
+}));
+
+// ---- keyboard shortcuts -------------------------------------------------------------------------------------------------------
+document.addEventListener("keydown", ev => {
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  const open = document.querySelector("dialog[open]");
+  if (ev.key === "Escape" && open) { ev.preventDefault(); open.close(); return; }
+  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") { ev.preventDefault(); openPalette(); return; }
+  if (ev.altKey && ev.key.toLowerCase() === "s") { ev.preventDefault(); standToggle(); return; }
+  if (ev.altKey && ev.key.toLowerCase() === "c") { ev.preventDefault(); openComfort(); return; }
+  if (ev.altKey && ev.key.toLowerCase() === "l") { ev.preventDefault(); $("log").focus(); return; }
+  if (typing || open) return;
+  if (ev.key === "/") { ev.preventDefault(); openPalette(); }
+  else if (ev.key === "?") { ev.preventDefault(); $("keys").showModal(); }
+});
+
+function tick() {
+  const now = new Date();
+  $("clock").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  $("date").textContent = now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
+  const up = uptime + (Date.now() - uptimeAt) / 1000, h = Math.floor(up / 3600), m = Math.floor(up % 3600 / 60);
+  $("uptime").textContent = "Up " + (h ? h + " h " : "") + m + " min";
+  renderTimers();
+  renderElapsed(); updateCountdowns();
+  if (tasks.some(t => !FINISHED.test(t.status))) renderActivity();
+}
+setInterval(tick, 1000);
+setInterval(refreshInsights, 4000);
+setInterval(refreshControl, 2500);
+setInterval(refreshGlance, 30000);
+document.addEventListener("visibilitychange", () => {                // a hidden tab stops every animation and most polling
+  document.body.classList.toggle("paused", document.hidden);
+  if (!document.hidden) { refreshControl(); refreshGlance(); refreshInsights(); }
+});
+fillRecent(); renderStatus(null); renderTimers(); renderJobs(null); renderActivity(); tick(); refreshInsights(); refreshControl(); refreshGlance();
+Plate.start();
+poll();
+</script>
+</body>
+</html>
